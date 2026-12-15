@@ -1,0 +1,67 @@
+<resources>
+    <string name="app_name">Aether Weather</string>
+    <string name="widget_description">Frosted glass clock, date, and 5-day weather forecast widget</string>
+
+    <!-- Navigation -->
+    <string name="nav_weather">Weather</string>
+    <string name="nav_cities">Cities</string>
+    <string name="nav_studio">Widget</string>
+
+    <!-- Hero & Widget Actions -->
+    <string name="cd_open_clock">Current time, tap to open Clock app</string>
+    <string name="cd_open_calendar">Current date, tap to open Calendar app</string>
+    <string name="cd_open_forecast">Weather summary, tap to view full forecast</string>
+    <string name="cd_location_pill">Selected city, tap to manage cities</string>
+    <string name="cd_refresh_weather">Refresh weather forecast</string>
+    <string name="cd_uv_gauge">UV index gauge</string>
+    <string name="cd_weather_icon">Current weather illustration</string>
+
+    <!-- Weather Labels -->
+    <string name="label_today_prefix">Today: </string>
+    <string name="label_precip">Precip</string>
+    <string name="label_wind">Wind</string>
+    <string name="label_uv">UV</string>
+    <string name="label_updated_just_now">Updated just now</string>
+    <string name="label_hourly_forecast">24-Hour Forecast &amp; Precipitation</string>
+    <string name="label_air_quality">Air Quality &amp; UV</string>
+    <string name="label_sun_schedule">Sun &amp; Daylight</string>
+    <string name="label_extended_forecast">7-Day Outlook</string>
+    <string name="label_sunrise">Sunrise</string>
+    <string name="label_sunset">Sunset</string>
+    <string name="label_daylight">Daylight</string>
+    <string name="label_feels_like">Feels like</string>
+    <string name="label_humidity">Humidity</string>
+    <string name="label_visibility">Visibility</string>
+    <string name="label_pressure">Pressure</string>
+
+    <!-- Cities Screen -->
+    <string name="cities_title">Saved Locations</string>
+    <string name="cities_search_hint">Search city, region, or country…</string>
+    <string name="cities_use_gps">Use Current GPS Location</string>
+    <string name="cities_gps_subtitle">Coarse location for local forecasts &amp; widget</string>
+    <string name="cities_widget_badge">Widget City</string>
+    <string name="cities_set_widget">Set for Widget</string>
+    <string name="cities_empty_search">Type a city name to search global locations</string>
+    <string name="cities_no_results">No matching locations found</string>
+
+    <!-- Widget Studio & Settings -->
+    <string name="studio_title">Widget Studio &amp; Models</string>
+    <string name="studio_pin_widget">Add Widget to Home Screen</string>
+    <string name="studio_pin_hint">Tap the time, date, or weather card above to test live shortcuts</string>
+    <string name="studio_model_section">Weather Forecast Model</string>
+    <string name="studio_appearance_section">Frosted Glass Appearance</string>
+    <string name="studio_units_section">Units &amp; Clock Format</string>
+    <string name="studio_glass_opacity">Glass Opacity</string>
+    <string name="studio_glass_tint">Atmosphere Tint</string>
+    <string name="studio_clock_24h">24-Hour Clock</string>
+    <string name="studio_clock_24h_desc">Display time as 22:24 instead of 10:24 PM</string>
+
+    <!-- Messages -->
+    <string name="msg_clock_unavailable">No Clock app found on this device</string>
+    <string name="msg_calendar_unavailable">No Calendar app found on this device</string>
+    <string name="msg_widget_pin_requested">Follow the prompt to place Aether Weather on your home screen</string>
+    <string name="msg_widget_pin_manual">Long-press your home screen → Widgets → Aether Weather</string>
+    <string name="msg_location_denied">Location permission declined — showing saved city instead</string>
+    <string name="msg_offline_cache">Showing cached forecast — tap refresh when online</string>
+    <string name="action_retry">Retry</string>
+</resources>

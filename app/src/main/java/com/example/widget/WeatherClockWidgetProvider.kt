@@ -1,0 +1,270 @@
+package com.example.widget
+
+import android.app.PendingIntent
+import android.appwidget.AppWidgetManager
+import android.appwidget.AppWidgetProvider
+import android.content.ComponentName
+import android.content.Context
+import android.content.Intent
+import android.content.res.Configuration
+import android.graphics.Color
+import android.os.Build
+import android.view.View
+import android.widget.RemoteViews
+import com.example.R
+import com.example.data.WeatherRepository
+import com.example.model.AppThemeMode
+import com.example.model.WeatherFormatters
+import com.example.model.WeatherSnapshot
+import com.example.model.WidgetPreferences
+import com.example.util.DeviceIntentLauncher
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.launch
+
+class WeatherClockWidgetProvider : AppWidgetProvider() {
+
+    override fun onUpdate(
+        context: Context,
+        appWidgetManager: AppWidgetManager,
+        appWidgetIds: IntArray
+    ) {
+        val pendingResult = goAsync()
+        CoroutineScope(SupervisorJob() + Dispatchers.IO).launch {
+            try {
+                updateWidgets(context, appWidgetManager, appWidgetIds, forceNetwork = true)
+            } finally {
+                pendingResult.finish()
+            }
+        }
+    }
+
+    override fun onReceive(context: Context, intent: Intent) {
+        super.onReceive(context, intent)
+        if (intent.action == ACTION_WIDGET_REFRESH) {
+            val manager = AppWidgetManager.getInstance(context)
+            val ids = manager.getAppWidgetIds(ComponentName(context, WeatherClockWidgetProvider::class.java))
+            if (ids.isNotEmpty()) {
+                val pendingResult = goAsync()
+                CoroutineScope(SupervisorJob() + Dispatchers.IO).launch {
+                    try {
+                        updateWidgets(context, manager, ids, forceNetwork = true)
+                    } finally {
+                        pendingResult.finish()
+                    }
+                }
+            }
+        }
+    }
+
+    companion object {
+        const val ACTION_WIDGET_REFRESH = "com.example.ACTION_WIDGET_REFRESH"
+
+        fun requestAllWidgetsUpdate(context: Context) {
+            val appContext = context.applicationContext
+            val manager = AppWidgetManager.getInstance(appContext)
+            val ids = manager.getAppWidgetIds(ComponentName(appContext, WeatherClockWidgetProvider::class.java))
+            if (ids.isEmpty()) return
+
+            CoroutineScope(SupervisorJob() + Dispatchers.IO).launch {
+                updateWidgets(appContext, manager, ids, forceNetwork = false)
+            }
+        }
+
+        fun requestPinWidget(context: Context): Boolean {
+            if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return false
+            val manager = AppWidgetManager.getInstance(context)
+            if (!manager.isRequestPinAppWidgetSupported) return false
+            val provider = ComponentName(context, WeatherClockWidgetProvider::class.java)
+            return manager.requestPinAppWidget(provider, null, null)
+        }
+
+        private suspend fun updateWidgets(
+            context: Context,
+            manager: AppWidgetManager,
+            widgetIds: IntArray,
+            forceNetwork: Boolean
+        ) {
+            val repo = WeatherRepository.getInstance(context)
+            val (snapshot, prefs) = repo.fetchWidgetWeather(forceNetwork = forceNetwork)
+
+            for (widgetId in widgetIds) {
+                val views = buildRemoteViews(context, snapshot, prefs)
+                manager.updateAppWidget(widgetId, views)
+            }
+        }
+
+        private fun resolveIsDark(context: Context, mode: AppThemeMode): Boolean {
+            return when (mode) {
+                AppThemeMode.DARK -> true
+                AppThemeMode.LIGHT -> false
+                AppThemeMode.SYSTEM -> {
+                    val nightFlags = context.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK
+                    nightFlags == Configuration.UI_MODE_NIGHT_YES
+                }
+            }
+        }
+
+        private fun buildRemoteViews(
+            context: Context,
+            snapshot: WeatherSnapshot?,
+            prefs: WidgetPreferences
+        ): RemoteViews {
+            val views = RemoteViews(context.packageName, R.layout.widget_weather_clock)
+            val isDark = resolveIsDark(context, prefs.themeMode)
+
+            // 1. Clicking Time -> Opens Device Clock App
+            views.setOnClickPendingIntent(
+                R.id.widget_clock_zone,
+                DeviceIntentLauncher.createClockPendingIntent(context)
+            )
+
+            // 2. Clicking Date / Day -> Opens Device Calendar App
+            views.setOnClickPendingIntent(
+                R.id.widget_date_zone,
+                DeviceIntentLauncher.createCalendarPendingIntent(context)
+            )
+
+            // 3. Clicking Weather Prediction or 5-Day Strip or Sun Times -> Opens Full Weather Page
+            val forecastPendingIntent = DeviceIntentLauncher.createForecastPendingIntent(context)
+            views.setOnClickPendingIntent(R.id.widget_weather_zone, forecastPendingIntent)
+            views.setOnClickPendingIntent(R.id.widget_five_day_zone, forecastPendingIntent)
+            views.setOnClickPendingIntent(R.id.widget_sun_times, forecastPendingIntent)
+
+            // Clicking Location Pill -> Triggers instant widget refresh
+            val refreshIntent = Intent(context, WeatherClockWidgetProvider::class.java).apply {
+                action = ACTION_WIDGET_REFRESH
+            }
+            val refreshPending = PendingIntent.getBroadcast(
+                context,
+                1004,
+                refreshIntent,
+                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+            )
+            views.setOnClickPendingIntent(R.id.widget_location_pill, refreshPending)
+
+            // Render dynamic weather-reactive & Dark/Light liquid frosted glass backdrop
+            views.setImageViewBitmap(
+                R.id.widget_bg_image,
+                WidgetArtRenderer.renderDynamicLiquidGlassBackdrop(
+                    condition = snapshot?.conditionType,
+                    tint = prefs.glassTint,
+                    isDark = isDark,
+                    dynamicWeather = prefs.dynamicWeatherAppearance,
+                    opacity = prefs.glassOpacity
+                )
+            )
+
+            // Apply Dark / Light Liquid Glass typography colors
+            val primaryColor = if (isDark) Color.parseColor("#F8FAFC") else Color.parseColor("#13202C")
+            val secondaryColor = if (isDark) Color.parseColor("#D9F8FAFC") else Color.parseColor("#33485C")
+            views.setTextColor(R.id.widget_time_12h, primaryColor)
+            views.setTextColor(R.id.widget_ampm_12h, secondaryColor)
+            views.setTextColor(R.id.widget_time_24h, primaryColor)
+            views.setTextColor(R.id.widget_date_zone, primaryColor)
+            views.setTextColor(R.id.widget_today_summary, secondaryColor)
+            views.setTextColor(R.id.widget_primary_temp, primaryColor)
+            views.setTextColor(R.id.widget_secondary_condition, secondaryColor)
+
+            // Apply 12h vs 24h Clock visibility
+            if (prefs.use24HourClock) {
+                views.setViewVisibility(R.id.widget_time_12h, View.GONE)
+                views.setViewVisibility(R.id.widget_ampm_12h, View.GONE)
+                views.setViewVisibility(R.id.widget_time_24h, View.VISIBLE)
+            } else {
+                views.setViewVisibility(R.id.widget_time_12h, View.VISIBLE)
+                views.setViewVisibility(R.id.widget_ampm_12h, View.VISIBLE)
+                views.setViewVisibility(R.id.widget_time_24h, View.GONE)
+            }
+
+            if (snapshot != null) {
+                views.setTextViewText(R.id.widget_city_name, snapshot.displayLocation)
+                views.setTextViewText(
+                    R.id.widget_updated_label,
+                    WeatherFormatters.formatRelativeUpdated(snapshot.updatedAtMillis)
+                )
+
+                // Dynamic Weather Live Report Pill
+                views.setViewVisibility(
+                    R.id.widget_dynamic_report,
+                    if (prefs.dynamicWeatherAppearance) View.VISIBLE else View.GONE
+                )
+                views.setTextViewText(R.id.widget_dynamic_report, "● ${snapshot.dynamicReportBadge}")
+
+                views.setTextViewText(R.id.widget_today_summary, "Today: ${snapshot.todaySummary}")
+
+                // Sunrise & Sunset Times directly on Home Screen Widget
+                val sr = WeatherFormatters.formatClockFromIso(snapshot.sunriseIso, prefs.use24HourClock)
+                val ss = WeatherFormatters.formatClockFromIso(snapshot.sunsetIso, prefs.use24HourClock)
+                views.setTextViewText(R.id.widget_sun_times, "☀ $sr  •  ☾ $ss")
+
+                val primaryTemp = WeatherFormatters.formatPrimaryTemp(snapshot.currentTempF, prefs.unitMode)
+                val secondaryTemp = WeatherFormatters.formatSecondaryTemp(snapshot.currentTempF, prefs.unitMode)
+                views.setTextViewText(R.id.widget_primary_temp, primaryTemp)
+                views.setTextViewText(
+                    R.id.widget_secondary_condition,
+                    if (secondaryTemp != null) "$secondaryTemp • ${snapshot.conditionLabel}" else snapshot.conditionLabel
+                )
+
+                val hi = WeatherFormatters.formatCompactTemp(snapshot.highF, prefs.unitMode)
+                val lo = WeatherFormatters.formatCompactTemp(snapshot.lowF, prefs.unitMode)
+                views.setTextViewText(R.id.widget_stat_hilo, "↑$hi ↓$lo")
+                views.setTextViewText(R.id.widget_stat_precip, "${snapshot.precipProbability}% Rain")
+                views.setTextViewText(R.id.widget_stat_wind, WeatherFormatters.formatWind(snapshot.windMph, prefs.unitMode))
+
+                // Render custom volumetric artwork & UV arc gauge
+                views.setImageViewBitmap(
+                    R.id.widget_weather_art,
+                    WidgetArtRenderer.renderWeatherIcon(snapshot.conditionType, 180)
+                )
+                views.setImageViewBitmap(
+                    R.id.widget_uv_gauge,
+                    WidgetArtRenderer.renderUvGauge(snapshot.uvIndex, 84)
+                )
+
+                // Populate 5-Day Forecast Strip
+                val fiveDays = if (snapshot.daily.size >= 6) snapshot.daily.drop(1).take(5) else snapshot.daily.take(5)
+                if (fiveDays.isNotEmpty()) {
+                    val weekLow = fiveDays.minOf { it.lowF }
+                    val weekHigh = fiveDays.maxOf { it.highF }
+                    val iconIds = intArrayOf(
+                        R.id.widget_day1_icon, R.id.widget_day2_icon, R.id.widget_day3_icon,
+                        R.id.widget_day4_icon, R.id.widget_day5_icon
+                    )
+                    val labelIds = intArrayOf(
+                        R.id.widget_day1_label, R.id.widget_day2_label, R.id.widget_day3_label,
+                        R.id.widget_day4_label, R.id.widget_day5_label
+                    )
+                    val barIds = intArrayOf(
+                        R.id.widget_day1_bar, R.id.widget_day2_bar, R.id.widget_day3_bar,
+                        R.id.widget_day4_bar, R.id.widget_day5_bar
+                    )
+                    fiveDays.forEachIndexed { idx, day ->
+                        val cond = WeatherFormatters.mapWmoToCondition(day.weatherCode, true, day.precipProbability)
+                        val isRainy = day.precipProbability >= 40 || day.weatherCode in 51..99
+                        views.setImageViewBitmap(iconIds[idx], WidgetArtRenderer.renderWeatherIcon(cond, 48))
+                        views.setTextViewText(
+                            labelIds[idx],
+                            "${day.dayShort} ${WeatherFormatters.formatCompactTemp(day.highF, prefs.unitMode)}"
+                        )
+                        views.setImageViewBitmap(
+                            barIds[idx],
+                            WidgetArtRenderer.renderTempRangeBar(
+                                dayLow = day.lowF,
+                                dayHigh = day.highF,
+                                weekLow = weekLow,
+                                weekHigh = weekHigh,
+                                isRainy = isRainy,
+                                widthPx = 120,
+                                heightPx = 14
+                            )
+                        )
+                    }
+                }
+            }
+
+            return views
+        }
+    }
+}
