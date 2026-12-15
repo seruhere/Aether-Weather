@@ -200,6 +200,7 @@ class WeatherRepository(private val context: Context) {
             longitude = resolved.longitude,
             isCurrentLocation = true,
             isWidgetPrimary = true,
+            isSaved = existingGps?.isSaved ?: false,
             sortOrder = -1
         )
         dao.clearWidgetPrimary()
@@ -217,6 +218,13 @@ class WeatherRepository(private val context: Context) {
         dao.clearWidgetPrimary()
         dao.markWidgetPrimary(cityId)
         preferencesManager.setActiveCityId(cityId)
+    }
+
+    suspend fun toggleCitySaved(cityId: Long): Boolean = withContext(Dispatchers.IO) {
+        val current = dao.getCityById(cityId) ?: return@withContext false
+        val newSaved = !current.isSaved
+        dao.setCitySaved(cityId, newSaved)
+        newSaved
     }
 
     suspend fun deleteCity(cityId: Long) = withContext(Dispatchers.IO) {
@@ -274,31 +282,51 @@ class WeatherRepository(private val context: Context) {
             }
         }
 
+        fun mapHourlyAt(index: Int, markNow: Boolean): HourlyPoint {
+            val iso = hourlyTimes[index]
+            val temp = hourlyDto?.temperature2m?.getOrNull(index) ?: current?.temperature2m ?: 68.0
+            val precip = hourlyDto?.precipitationProbability?.getOrNull(index) ?: 0
+            val precipMm = (hourlyDto?.precipitation?.getOrNull(index) ?: 0.0).coerceAtLeast(0.0)
+            val code = hourlyDto?.weatherCode?.getOrNull(index) ?: current?.weatherCode ?: 2
+            val windMph = (hourlyDto?.windSpeed10m?.getOrNull(index) ?: current?.windSpeed10m ?: 0.0).coerceAtLeast(0.0)
+            val windDeg = hourlyDto?.windDirection10m?.getOrNull(index) ?: current?.windDirection10m ?: 0
+            val humidity = (hourlyDto?.relativeHumidity2m?.getOrNull(index) ?: current?.relativeHumidity2m ?: 50).coerceIn(0, 100)
+            val isDay = (hourlyDto?.isDay?.getOrNull(index) ?: current?.isDay ?: 1) == 1
+            val uv = hourlyDto?.uvIndex?.getOrNull(index) ?: aqiHourlyUvMap[iso] ?: 0.0
+            return HourlyPoint(
+                timeIso = iso,
+                hourLabel = if (markNow) "Now" else WeatherFormatters.formatHourLabelFromIso(iso, false),
+                tempF = temp,
+                precipProbability = precip.coerceIn(0, 100),
+                weatherCode = code,
+                isDay = isDay,
+                uvIndex = uv,
+                precipMm = precipMm,
+                windMph = windMph,
+                windDirectionDeg = windDeg,
+                humidityPercent = humidity
+            )
+        }
+
         val hourlyList = mutableListOf<HourlyPoint>()
         val endIndex = (startIndex + 24).coerceAtMost(hourlyTimes.size)
         for (i in startIndex until endIndex) {
-            val iso = hourlyTimes[i]
-            val temp = hourlyDto?.temperature2m?.getOrNull(i) ?: current?.temperature2m ?: 68.0
-            val precip = hourlyDto?.precipitationProbability?.getOrNull(i) ?: 0
-            val code = hourlyDto?.weatherCode?.getOrNull(i) ?: current?.weatherCode ?: 2
-            val isDay = (hourlyDto?.isDay?.getOrNull(i) ?: current?.isDay ?: 1) == 1
-            val uv = hourlyDto?.uvIndex?.getOrNull(i) ?: aqiHourlyUvMap[iso] ?: 0.0
-            hourlyList.add(
-                HourlyPoint(
-                    timeIso = iso,
-                    hourLabel = if (i == startIndex) "Now" else WeatherFormatters.formatHourLabelFromIso(iso, false),
-                    tempF = temp,
-                    precipProbability = precip.coerceIn(0, 100),
-                    weatherCode = code,
-                    isDay = isDay,
-                    uvIndex = uv
-                )
-            )
+            hourlyList.add(mapHourlyAt(i, markNow = i == startIndex))
+        }
+
+        val todayDatePrefix = current?.time?.take(10) ?: dailyDto?.time?.firstOrNull()
+        val todayHourlyList = if (!todayDatePrefix.isNullOrBlank()) {
+            hourlyTimes.indices
+                .filter { hourlyTimes[it].startsWith(todayDatePrefix) }
+                .map { idx -> mapHourlyAt(idx, markNow = idx == startIndex) }
+        } else {
+            hourlyList
         }
 
         val dayInputFormat = SimpleDateFormat("yyyy-MM-dd", Locale.US)
         val dayShortFormat = SimpleDateFormat("EEE", Locale.getDefault())
         val dayFullFormat = SimpleDateFormat("EEEE", Locale.getDefault())
+        val dayDateFormat = SimpleDateFormat("MMM d", Locale.getDefault())
 
         val dailyTimes = dailyDto?.time.orEmpty()
         val dailyList = dailyTimes.indices.map { idx ->
@@ -306,6 +334,7 @@ class WeatherRepository(private val context: Context) {
             val parsedDate = runCatching { dayInputFormat.parse(dateStr) }.getOrNull()
             val shortName = if (parsedDate != null) dayShortFormat.format(parsedDate) else "Day"
             val fullName = if (idx == 0) "Today" else if (parsedDate != null) dayFullFormat.format(parsedDate) else shortName
+            val dateLabel = if (parsedDate != null) dayDateFormat.format(parsedDate) else dateStr.takeLast(5)
             DailyPoint(
                 dateIso = dateStr,
                 dayShort = shortName,
@@ -317,7 +346,8 @@ class WeatherRepository(private val context: Context) {
                 windMaxMph = dailyDto?.windSpeed10mMax?.getOrNull(idx) ?: 8.0,
                 uvMax = dailyDto?.uvIndexMax?.getOrNull(idx) ?: 5.0,
                 sunriseIso = dailyDto?.sunrise?.getOrNull(idx).orEmpty(),
-                sunsetIso = dailyDto?.sunset?.getOrNull(idx).orEmpty()
+                sunsetIso = dailyDto?.sunset?.getOrNull(idx).orEmpty(),
+                dateLabel = dateLabel
             )
         }
 
@@ -369,7 +399,8 @@ class WeatherRepository(private val context: Context) {
             hourly = hourlyList,
             daily = dailyList,
             modelUsedName = model.name,
-            updatedAtMillis = System.currentTimeMillis()
+            updatedAtMillis = System.currentTimeMillis(),
+            todayHourly = todayHourlyList
         )
     }
 

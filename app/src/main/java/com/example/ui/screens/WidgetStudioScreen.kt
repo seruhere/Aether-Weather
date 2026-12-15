@@ -64,17 +64,18 @@ private data class WeatherPreviewScenario(
     val label: String,
     val wmoCode: Int?,
     val isDay: Boolean = true,
-    val precipProb: Int = 0
+    val precipProb: Int = 0,
+    val windMph: Double? = null
 )
 
 private val PREVIEW_SCENARIOS = listOf(
     WeatherPreviewScenario("Live", null),
-    WeatherPreviewScenario("Sunny", 0, true, 0),
-    WeatherPreviewScenario("Showers", 80, true, 55),
-    WeatherPreviewScenario("Rain", 63, true, 85),
-    WeatherPreviewScenario("Storm", 95, false, 90),
-    WeatherPreviewScenario("Snow", 73, true, 70),
-    WeatherPreviewScenario("Night", 0, false, 0)
+    WeatherPreviewScenario("Windy", 2, true, 15, windMph = 24.0),
+    WeatherPreviewScenario("Rain", 63, true, 85, windMph = 14.0),
+    WeatherPreviewScenario("Snow", 73, true, 70, windMph = 10.0),
+    WeatherPreviewScenario("Storm", 95, false, 90, windMph = 22.0),
+    WeatherPreviewScenario("Sunny", 0, true, 0, windMph = 6.0),
+    WeatherPreviewScenario("Night", 0, false, 0, windMph = 5.0)
 )
 
 @Composable
@@ -104,10 +105,12 @@ fun WidgetStudioScreen(
         base.copy(
             weatherCode = overrideCode,
             isDay = previewScenario.isDay,
-            precipProbability = previewScenario.precipProb
+            precipProbability = previewScenario.precipProb,
+            windMph = previewScenario.windMph ?: base.windMph
         )
     }
     val activeCondition = previewSnapshot?.conditionType
+    val activeIsWindy = previewSnapshot?.isWindy ?: false
 
     Box(
         modifier = modifier.fillMaxSize(),
@@ -222,6 +225,7 @@ fun WidgetStudioScreen(
                             opacity = prefs.glassOpacity,
                             tint = prefs.glassTint,
                             condition = activeCondition,
+                            isWindy = activeIsWindy,
                             dynamicWeatherAppearance = prefs.dynamicWeatherAppearance
                         )
                         .padding(16.dp),
@@ -343,6 +347,7 @@ fun WidgetStudioScreen(
                             opacity = prefs.glassOpacity,
                             tint = prefs.glassTint,
                             condition = activeCondition,
+                            isWindy = activeIsWindy,
                             dynamicWeatherAppearance = prefs.dynamicWeatherAppearance
                         )
                         .padding(16.dp),
@@ -450,6 +455,7 @@ fun WidgetStudioScreen(
                             opacity = prefs.glassOpacity,
                             tint = prefs.glassTint,
                             condition = activeCondition,
+                            isWindy = activeIsWindy,
                             dynamicWeatherAppearance = prefs.dynamicWeatherAppearance
                         )
                         .padding(16.dp),
@@ -547,6 +553,7 @@ fun WidgetStudioScreen(
                             opacity = prefs.glassOpacity,
                             tint = prefs.glassTint,
                             condition = activeCondition,
+                            isWindy = activeIsWindy,
                             dynamicWeatherAppearance = prefs.dynamicWeatherAppearance
                         )
                         .padding(16.dp),

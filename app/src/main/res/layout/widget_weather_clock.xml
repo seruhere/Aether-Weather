@@ -5,14 +5,14 @@
     android:layout_height="match_parent"
     android:padding="4dp">
 
-    <!-- Dynamic Weather-Adaptive Liquid Frosted Glass Backdrop -->
+    <!-- Dynamic Weather-Adaptive Liquid Frosted Glass Backdrop (rendered at exact widget aspect ratio for smooth corners) -->
     <ImageView
         android:id="@+id/widget_bg_image"
         android:layout_width="match_parent"
         android:layout_height="match_parent"
         android:contentDescription="@null"
         android:scaleType="fitXY"
-        android:src="@drawable/widget_bg_warm_dawn" />
+        android:src="@drawable/widget_bg_deep_slate" />
 
     <LinearLayout
         android:layout_width="match_parent"
@@ -27,7 +27,7 @@
             android:layout_weight="1"
             android:orientation="horizontal">
 
-            <!-- LEFT COLUMN: Location + Dynamic Report + Clickable Time + Clickable Date + Summary + Sunrise/Sunset -->
+            <!-- LEFT COLUMN: Location + Live Report + Clickable Time + Summary + Sunrise/Sunset -->
             <LinearLayout
                 android:layout_width="0dp"
                 android:layout_height="match_parent"
@@ -40,7 +40,7 @@
                     android:id="@+id/widget_location_pill"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:background="@drawable/widget_location_pill"
+                    android:background="@drawable/widget_location_pill_dark"
                     android:orientation="vertical"
                     android:paddingHorizontal="10dp"
                     android:paddingVertical="4dp">
@@ -52,7 +52,7 @@
                         android:ellipsize="end"
                         android:maxLines="1"
                         android:text="San Francisco, CA"
-                        android:textColor="#22282E"
+                        android:textColor="#FFFFFF"
                         android:textSize="11.5sp"
                         android:textStyle="bold" />
 
@@ -63,23 +63,23 @@
                         android:ellipsize="end"
                         android:maxLines="1"
                         android:text="Updated just now"
-                        android:textColor="#4F575E"
+                        android:textColor="#B8C7D8"
                         android:textSize="9sp" />
                 </LinearLayout>
 
-                <!-- Dynamic Weather Report Pill -->
+                <!-- Dynamic Weather Live Report Pill -->
                 <TextView
                     android:id="@+id/widget_dynamic_report"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="4dp"
-                    android:background="@drawable/widget_mini_pill"
+                    android:background="@drawable/widget_mini_pill_dark"
                     android:ellipsize="end"
                     android:maxLines="1"
-                    android:paddingHorizontal="7dp"
-                    android:paddingVertical="2dp"
+                    android:paddingHorizontal="8dp"
+                    android:paddingVertical="2.5dp"
                     android:text="● Live • Sun &amp; Clouds"
-                    android:textColor="#F8FAFC"
+                    android:textColor="#FFFFFF"
                     android:textSize="8.5sp"
                     android:textStyle="bold" />
 
@@ -101,7 +101,7 @@
                         android:format12Hour="h:mm"
                         android:format24Hour="h:mm"
                         android:includeFontPadding="false"
-                        android:textColor="#F8FAFC"
+                        android:textColor="#FFFFFF"
                         android:textSize="38sp" />
 
                     <TextClock
@@ -113,7 +113,7 @@
                         android:format12Hour="a"
                         android:format24Hour="a"
                         android:textAllCaps="true"
-                        android:textColor="#D9F8FAFC"
+                        android:textColor="#D8E4F2"
                         android:textSize="12sp" />
 
                     <TextClock
@@ -124,25 +124,10 @@
                         android:format12Hour="HH:mm"
                         android:format24Hour="HH:mm"
                         android:includeFontPadding="false"
-                        android:textColor="#F8FAFC"
+                        android:textColor="#FFFFFF"
                         android:textSize="38sp"
                         android:visibility="gone" />
                 </LinearLayout>
-
-                <!-- CLICKABLE DATE -> Opens Device Calendar App -->
-                <TextClock
-                    android:id="@+id/widget_date_zone"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:ellipsize="end"
-                    android:format12Hour="EEEE, MMMM d, yyyy"
-                    android:format24Hour="EEEE, MMMM d, yyyy"
-                    android:gravity="center_vertical"
-                    android:maxLines="2"
-                    android:minHeight="28dp"
-                    android:textColor="#F8FAFC"
-                    android:textSize="11.5sp"
-                    android:textStyle="bold" />
 
                 <!-- Today Brief Summary -->
                 <TextView
@@ -153,7 +138,7 @@
                     android:ellipsize="end"
                     android:maxLines="1"
                     android:text="Today: Sunny intervals with light breeze"
-                    android:textColor="#E6F8FAFC"
+                    android:textColor="#D8E4F2"
                     android:textSize="9.5sp" />
 
                 <!-- Sunrise & Sunset Times Pill -->
@@ -162,13 +147,13 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="4dp"
-                    android:background="@drawable/widget_mini_pill"
+                    android:background="@drawable/widget_mini_pill_dark"
                     android:ellipsize="end"
                     android:maxLines="1"
-                    android:paddingHorizontal="7dp"
+                    android:paddingHorizontal="8dp"
                     android:paddingVertical="3dp"
                     android:text="☀ 6:52 AM  •  ☾ 5:14 PM"
-                    android:textColor="#F8FAFC"
+                    android:textColor="#FFFFFF"
                     android:textSize="8.5sp"
                     android:textStyle="bold" />
             </LinearLayout>
@@ -179,7 +164,7 @@
                 android:layout_width="0dp"
                 android:layout_height="match_parent"
                 android:layout_weight="1.06"
-                android:background="@drawable/widget_tile_glass"
+                android:background="@drawable/widget_tile_glass_dark"
                 android:orientation="vertical"
                 android:padding="9dp">
 
@@ -190,8 +175,8 @@
 
                     <ImageView
                         android:id="@+id/widget_weather_art"
-                        android:layout_width="76dp"
-                        android:layout_height="76dp"
+                        android:layout_width="68dp"
+                        android:layout_height="68dp"
                         android:layout_alignParentTop="true"
                         android:layout_centerHorizontal="true"
                         android:contentDescription="@string/cd_weather_icon"
@@ -199,8 +184,8 @@
 
                     <ImageView
                         android:id="@+id/widget_uv_gauge"
-                        android:layout_width="32dp"
-                        android:layout_height="32dp"
+                        android:layout_width="30dp"
+                        android:layout_height="30dp"
                         android:layout_alignParentEnd="true"
                         android:layout_alignParentBottom="true"
                         android:contentDescription="@string/cd_uv_gauge"
@@ -213,8 +198,8 @@
                     android:layout_height="wrap_content"
                     android:includeFontPadding="false"
                     android:text="68°F"
-                    android:textColor="#F8FAFC"
-                    android:textSize="30sp"
+                    android:textColor="#FFFFFF"
+                    android:textSize="28sp"
                     android:textStyle="bold" />
 
                 <TextView
@@ -224,61 +209,132 @@
                     android:ellipsize="end"
                     android:maxLines="1"
                     android:text="20°C • Partly Cloudy"
-                    android:textColor="#EBF8FAFC"
-                    android:textSize="10.5sp"
+                    android:textColor="#D8E4F2"
+                    android:textSize="10sp"
                     android:textStyle="bold" />
 
-                <LinearLayout
+                <TextView
+                    android:id="@+id/widget_feels_like"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="5dp"
-                    android:orientation="horizontal">
+                    android:layout_marginTop="1dp"
+                    android:ellipsize="end"
+                    android:maxLines="1"
+                    android:text="Feels like 66°F"
+                    android:textColor="#B8C7D8"
+                    android:textSize="9sp" />
 
-                    <TextView
-                        android:id="@+id/widget_stat_hilo"
-                        android:layout_width="0dp"
-                        android:layout_height="wrap_content"
-                        android:layout_marginEnd="3dp"
-                        android:layout_weight="1.15"
-                        android:background="@drawable/widget_mini_pill"
-                        android:gravity="center"
-                        android:maxLines="1"
-                        android:paddingHorizontal="3dp"
-                        android:paddingVertical="3dp"
-                        android:text="↑72° ↓56°"
-                        android:textColor="#F8FAFC"
-                        android:textSize="8.5sp" />
-
-                    <TextView
-                        android:id="@+id/widget_stat_precip"
-                        android:layout_width="0dp"
-                        android:layout_height="wrap_content"
-                        android:layout_marginEnd="3dp"
-                        android:layout_weight="0.85"
-                        android:background="@drawable/widget_mini_pill"
-                        android:gravity="center"
-                        android:maxLines="1"
-                        android:paddingHorizontal="3dp"
-                        android:paddingVertical="3dp"
-                        android:text="35% Rain"
-                        android:textColor="#F8FAFC"
-                        android:textSize="8.5sp" />
-
-                    <TextView
-                        android:id="@+id/widget_stat_wind"
-                        android:layout_width="0dp"
-                        android:layout_height="wrap_content"
-                        android:layout_weight="0.95"
-                        android:background="@drawable/widget_mini_pill"
-                        android:gravity="center"
-                        android:maxLines="1"
-                        android:paddingHorizontal="3dp"
-                        android:paddingVertical="3dp"
-                        android:text="8 mph"
-                        android:textColor="#F8FAFC"
-                        android:textSize="8.5sp" />
-                </LinearLayout>
+                <TextView
+                    android:id="@+id/widget_stat_hilo"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="4dp"
+                    android:background="@drawable/widget_mini_pill_dark"
+                    android:gravity="center"
+                    android:maxLines="1"
+                    android:paddingHorizontal="6dp"
+                    android:paddingVertical="3dp"
+                    android:text="↑72°  ↓56°"
+                    android:textColor="#FFFFFF"
+                    android:textSize="8.5sp"
+                    android:textStyle="bold" />
             </LinearLayout>
+        </LinearLayout>
+
+        <!-- ERGONOMIC FULL-WIDTH DATE & DAY BAR -> Easy thumb reach to open Calendar App -->
+        <LinearLayout
+            android:id="@+id/widget_date_zone"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="7dp"
+            android:background="@drawable/widget_date_bar_dark"
+            android:gravity="center_vertical"
+            android:minHeight="36dp"
+            android:orientation="horizontal"
+            android:paddingHorizontal="12dp"
+            android:paddingVertical="6dp">
+
+            <TextClock
+                android:id="@+id/widget_date_clock"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:ellipsize="end"
+                android:format12Hour="EEEE, MMMM d, yyyy"
+                android:format24Hour="EEEE, MMMM d, yyyy"
+                android:maxLines="1"
+                android:textColor="#FFFFFF"
+                android:textSize="12sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:id="@+id/widget_date_chevron"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="6dp"
+                android:text="Calendar ›"
+                android:textColor="#F7B940"
+                android:textSize="9.5sp"
+                android:textStyle="bold" />
+        </LinearLayout>
+
+        <!-- BOTTOM PRECIPITATION, WIND & HUMIDITY STRIP -> Opens Full Weather Page -->
+        <LinearLayout
+            android:id="@+id/widget_bottom_metrics_zone"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="6dp"
+            android:orientation="horizontal">
+
+            <TextView
+                android:id="@+id/widget_stat_precip"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_marginEnd="4dp"
+                android:layout_weight="1"
+                android:background="@drawable/widget_mini_pill_dark"
+                android:ellipsize="end"
+                android:gravity="center"
+                android:maxLines="1"
+                android:paddingHorizontal="6dp"
+                android:paddingVertical="4dp"
+                android:text="Rain 35%"
+                android:textColor="#FFFFFF"
+                android:textSize="9sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:id="@+id/widget_stat_wind"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_marginEnd="4dp"
+                android:layout_weight="1"
+                android:background="@drawable/widget_mini_pill_dark"
+                android:ellipsize="end"
+                android:gravity="center"
+                android:maxLines="1"
+                android:paddingHorizontal="6dp"
+                android:paddingVertical="4dp"
+                android:text="Wind 8 mph"
+                android:textColor="#FFFFFF"
+                android:textSize="9sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:id="@+id/widget_stat_humidity"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:background="@drawable/widget_mini_pill_dark"
+                android:ellipsize="end"
+                android:gravity="center"
+                android:maxLines="1"
+                android:paddingHorizontal="6dp"
+                android:paddingVertical="4dp"
+                android:text="Hum 64%"
+                android:textColor="#FFFFFF"
+                android:textSize="9sp"
+                android:textStyle="bold" />
         </LinearLayout>
 
         <!-- BOTTOM 5-DAY FORECAST STRIP -> Opens Full Weather Page -->
@@ -286,15 +342,16 @@
             android:id="@+id/widget_five_day_zone"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="8dp"
+            android:layout_marginTop="6dp"
             android:orientation="horizontal">
 
             <LinearLayout
+                android:id="@+id/widget_day1_card"
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_marginEnd="4dp"
                 android:layout_weight="1"
-                android:background="@drawable/widget_mini_pill"
+                android:background="@drawable/widget_mini_pill_dark"
                 android:gravity="center"
                 android:orientation="vertical"
                 android:padding="5dp">
@@ -318,7 +375,7 @@
                         android:layout_marginStart="2dp"
                         android:maxLines="1"
                         android:text="Fri 72°"
-                        android:textColor="#F8FAFC"
+                        android:textColor="#FFFFFF"
                         android:textSize="9sp"
                         android:textStyle="bold" />
                 </LinearLayout>
@@ -333,11 +390,12 @@
             </LinearLayout>
 
             <LinearLayout
+                android:id="@+id/widget_day2_card"
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_marginEnd="4dp"
                 android:layout_weight="1"
-                android:background="@drawable/widget_mini_pill"
+                android:background="@drawable/widget_mini_pill_dark"
                 android:gravity="center"
                 android:orientation="vertical"
                 android:padding="5dp">
@@ -361,7 +419,7 @@
                         android:layout_marginStart="2dp"
                         android:maxLines="1"
                         android:text="Sat 74°"
-                        android:textColor="#F8FAFC"
+                        android:textColor="#FFFFFF"
                         android:textSize="9sp"
                         android:textStyle="bold" />
                 </LinearLayout>
@@ -376,11 +434,12 @@
             </LinearLayout>
 
             <LinearLayout
+                android:id="@+id/widget_day3_card"
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_marginEnd="4dp"
                 android:layout_weight="1"
-                android:background="@drawable/widget_mini_pill"
+                android:background="@drawable/widget_mini_pill_dark"
                 android:gravity="center"
                 android:orientation="vertical"
                 android:padding="5dp">
@@ -404,7 +463,7 @@
                         android:layout_marginStart="2dp"
                         android:maxLines="1"
                         android:text="Sun 66°"
-                        android:textColor="#F8FAFC"
+                        android:textColor="#FFFFFF"
                         android:textSize="9sp"
                         android:textStyle="bold" />
                 </LinearLayout>
@@ -419,11 +478,12 @@
             </LinearLayout>
 
             <LinearLayout
+                android:id="@+id/widget_day4_card"
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_marginEnd="4dp"
                 android:layout_weight="1"
-                android:background="@drawable/widget_mini_pill"
+                android:background="@drawable/widget_mini_pill_dark"
                 android:gravity="center"
                 android:orientation="vertical"
                 android:padding="5dp">
@@ -447,7 +507,7 @@
                         android:layout_marginStart="2dp"
                         android:maxLines="1"
                         android:text="Mon 68°"
-                        android:textColor="#F8FAFC"
+                        android:textColor="#FFFFFF"
                         android:textSize="9sp"
                         android:textStyle="bold" />
                 </LinearLayout>
@@ -462,10 +522,11 @@
             </LinearLayout>
 
             <LinearLayout
+                android:id="@+id/widget_day5_card"
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
-                android:background="@drawable/widget_mini_pill"
+                android:background="@drawable/widget_mini_pill_dark"
                 android:gravity="center"
                 android:orientation="vertical"
                 android:padding="5dp">
@@ -489,7 +550,7 @@
                         android:layout_marginStart="2dp"
                         android:maxLines="1"
                         android:text="Tue 70°"
-                        android:textColor="#F8FAFC"
+                        android:textColor="#FFFFFF"
                         android:textSize="9sp"
                         android:textStyle="bold" />
                 </LinearLayout>

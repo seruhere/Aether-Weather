@@ -5,7 +5,7 @@
     <!-- Navigation -->
     <string name="nav_weather">Weather</string>
     <string name="nav_cities">Cities</string>
-    <string name="nav_studio">Widget</string>
+    <string name="nav_studio">Settings</string>
 
     <!-- Hero & Widget Actions -->
     <string name="cd_open_clock">Current time, tap to open Clock app</string>
@@ -13,6 +13,7 @@
     <string name="cd_open_forecast">Weather summary, tap to view full forecast</string>
     <string name="cd_location_pill">Selected city, tap to manage cities</string>
     <string name="cd_refresh_weather">Refresh weather forecast</string>
+    <string name="cd_open_settings">Open app and widget settings</string>
     <string name="cd_uv_gauge">UV index gauge</string>
     <string name="cd_weather_icon">Current weather illustration</string>
 
@@ -25,7 +26,11 @@
     <string name="label_hourly_forecast">24-Hour Forecast &amp; Precipitation</string>
     <string name="label_air_quality">Air Quality &amp; UV</string>
     <string name="label_sun_schedule">Sun &amp; Daylight</string>
-    <string name="label_extended_forecast">7-Day Outlook</string>
+    <string name="label_extended_forecast">10-Day Forecast</string>
+    <string name="label_today_timeline">Today\'s Conditions Timeline</string>
+    <string name="tab_precipitation">Precipitation</string>
+    <string name="tab_wind">Wind</string>
+    <string name="tab_humidity">Humidity</string>
     <string name="label_sunrise">Sunrise</string>
     <string name="label_sunset">Sunset</string>
     <string name="label_daylight">Daylight</string>
@@ -35,17 +40,22 @@
     <string name="label_pressure">Pressure</string>
 
     <!-- Cities Screen -->
-    <string name="cities_title">Saved Locations</string>
+    <string name="cities_title">Cities</string>
     <string name="cities_search_hint">Search city, region, or country…</string>
     <string name="cities_use_gps">Use Current GPS Location</string>
     <string name="cities_gps_subtitle">Coarse location for local forecasts &amp; widget</string>
     <string name="cities_widget_badge">Widget City</string>
     <string name="cities_set_widget">Set for Widget</string>
+    <string name="cities_save_action">Save</string>
+    <string name="cities_saved_label">Saved</string>
+    <string name="cities_saved_section_title">Saved Cities</string>
+    <string name="cities_saved_empty_title">No saved cities yet</string>
+    <string name="cities_saved_empty_desc">Tap Save alongside any city above to keep it pinned here</string>
     <string name="cities_empty_search">Type a city name to search global locations</string>
     <string name="cities_no_results">No matching locations found</string>
 
     <!-- Widget Studio & Settings -->
-    <string name="studio_title">Widget Studio &amp; Models</string>
+    <string name="studio_title">Settings &amp; Widget Studio</string>
     <string name="studio_pin_widget">Add Widget to Home Screen</string>
     <string name="studio_pin_hint">Tap the time, date, or weather card above to test live shortcuts</string>
     <string name="studio_model_section">Weather Forecast Model</string>

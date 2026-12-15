@@ -9,6 +9,7 @@ import android.content.Intent
 import android.content.res.Configuration
 import android.graphics.Color
 import android.os.Build
+import android.os.Bundle
 import android.view.View
 import android.widget.RemoteViews
 import com.example.R
@@ -22,6 +23,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
+import kotlin.math.roundToInt
 
 class WeatherClockWidgetProvider : AppWidgetProvider() {
 
@@ -34,6 +36,23 @@ class WeatherClockWidgetProvider : AppWidgetProvider() {
         CoroutineScope(SupervisorJob() + Dispatchers.IO).launch {
             try {
                 updateWidgets(context, appWidgetManager, appWidgetIds, forceNetwork = true)
+            } finally {
+                pendingResult.finish()
+            }
+        }
+    }
+
+    override fun onAppWidgetOptionsChanged(
+        context: Context,
+        appWidgetManager: AppWidgetManager,
+        appWidgetId: Int,
+        newOptions: Bundle
+    ) {
+        super.onAppWidgetOptionsChanged(context, appWidgetManager, appWidgetId, newOptions)
+        val pendingResult = goAsync()
+        CoroutineScope(SupervisorJob() + Dispatchers.IO).launch {
+            try {
+                updateWidgets(context, appWidgetManager, intArrayOf(appWidgetId), forceNetwork = false)
             } finally {
                 pendingResult.finish()
             }
@@ -90,7 +109,8 @@ class WeatherClockWidgetProvider : AppWidgetProvider() {
             val (snapshot, prefs) = repo.fetchWidgetWeather(forceNetwork = forceNetwork)
 
             for (widgetId in widgetIds) {
-                val views = buildRemoteViews(context, snapshot, prefs)
+                val options = manager.getAppWidgetOptions(widgetId)
+                val views = buildRemoteViews(context, snapshot, prefs, options)
                 manager.updateAppWidget(widgetId, views)
             }
         }
@@ -109,7 +129,8 @@ class WeatherClockWidgetProvider : AppWidgetProvider() {
         private fun buildRemoteViews(
             context: Context,
             snapshot: WeatherSnapshot?,
-            prefs: WidgetPreferences
+            prefs: WidgetPreferences,
+            options: Bundle?
         ): RemoteViews {
             val views = RemoteViews(context.packageName, R.layout.widget_weather_clock)
             val isDark = resolveIsDark(context, prefs.themeMode)
@@ -120,15 +141,16 @@ class WeatherClockWidgetProvider : AppWidgetProvider() {
                 DeviceIntentLauncher.createClockPendingIntent(context)
             )
 
-            // 2. Clicking Date / Day -> Opens Device Calendar App
+            // 2. Clicking Full-Width Date & Day Bar -> Opens Device Calendar App
             views.setOnClickPendingIntent(
                 R.id.widget_date_zone,
                 DeviceIntentLauncher.createCalendarPendingIntent(context)
             )
 
-            // 3. Clicking Weather Prediction or 5-Day Strip or Sun Times -> Opens Full Weather Page
+            // 3. Clicking Weather Prediction, Bottom Metrics, 5-Day Strip, or Sun Times -> Opens Full Weather Page
             val forecastPendingIntent = DeviceIntentLauncher.createForecastPendingIntent(context)
             views.setOnClickPendingIntent(R.id.widget_weather_zone, forecastPendingIntent)
+            views.setOnClickPendingIntent(R.id.widget_bottom_metrics_zone, forecastPendingIntent)
             views.setOnClickPendingIntent(R.id.widget_five_day_zone, forecastPendingIntent)
             views.setOnClickPendingIntent(R.id.widget_sun_times, forecastPendingIntent)
 
@@ -144,7 +166,18 @@ class WeatherClockWidgetProvider : AppWidgetProvider() {
             )
             views.setOnClickPendingIntent(R.id.widget_location_pill, refreshPending)
 
-            // Render dynamic weather-reactive & Dark/Light liquid frosted glass backdrop
+            // Compute exact widget dimensions so the backdrop corner radius is always circular with NO sharp turns
+            val widthDp = (options?.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH) ?: 0)
+                .takeIf { it > 100 } ?: 340
+            val heightDp = (options?.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT) ?: 0)
+                .takeIf { it > 100 } ?: 240
+            val maxSideDp = maxOf(widthDp, heightDp).toFloat()
+            val scale = (860f / maxSideDp).coerceIn(1.5f, 2.2f)
+            val bmpW = (widthDp * scale).roundToInt()
+            val bmpH = (heightDp * scale).roundToInt()
+            val cornerPx = 26f * scale
+
+            // Render dynamic obsidian-dark / bright-light liquid frosted glass backdrop
             views.setImageViewBitmap(
                 R.id.widget_bg_image,
                 WidgetArtRenderer.renderDynamicLiquidGlassBackdrop(
@@ -152,20 +185,61 @@ class WeatherClockWidgetProvider : AppWidgetProvider() {
                     tint = prefs.glassTint,
                     isDark = isDark,
                     dynamicWeather = prefs.dynamicWeatherAppearance,
-                    opacity = prefs.glassOpacity
+                    opacity = prefs.glassOpacity,
+                    isWindy = snapshot?.isWindy ?: false,
+                    widthPx = bmpW,
+                    heightPx = bmpH,
+                    cornerRadiusPx = cornerPx
                 )
             )
 
-            // Apply Dark / Light Liquid Glass typography colors
-            val primaryColor = if (isDark) Color.parseColor("#F8FAFC") else Color.parseColor("#13202C")
-            val secondaryColor = if (isDark) Color.parseColor("#D9F8FAFC") else Color.parseColor("#33485C")
+            // Apply Dark / Light adaptive glass drawables & high-contrast typography
+            val tileBgRes = if (isDark) R.drawable.widget_tile_glass_dark else R.drawable.widget_tile_glass
+            val pillBgRes = if (isDark) R.drawable.widget_mini_pill_dark else R.drawable.widget_mini_pill
+            val locBgRes = if (isDark) R.drawable.widget_location_pill_dark else R.drawable.widget_location_pill
+            val dateBgRes = if (isDark) R.drawable.widget_date_bar_dark else R.drawable.widget_date_bar_light
+
+            views.setInt(R.id.widget_weather_zone, "setBackgroundResource", tileBgRes)
+            views.setInt(R.id.widget_location_pill, "setBackgroundResource", locBgRes)
+            views.setInt(R.id.widget_date_zone, "setBackgroundResource", dateBgRes)
+            intArrayOf(
+                R.id.widget_dynamic_report,
+                R.id.widget_sun_times,
+                R.id.widget_stat_hilo,
+                R.id.widget_stat_precip,
+                R.id.widget_stat_wind,
+                R.id.widget_stat_humidity,
+                R.id.widget_day1_card,
+                R.id.widget_day2_card,
+                R.id.widget_day3_card,
+                R.id.widget_day4_card,
+                R.id.widget_day5_card
+            ).forEach { id ->
+                views.setInt(id, "setBackgroundResource", pillBgRes)
+            }
+
+            val primaryColor = if (isDark) Color.parseColor("#FFFFFF") else Color.parseColor("#13202C")
+            val secondaryColor = if (isDark) Color.parseColor("#D8E4F2") else Color.parseColor("#33485C")
+            val mutedColor = if (isDark) Color.parseColor("#B8C7D8") else Color.parseColor("#4D6275")
+            val accentColor = if (isDark) Color.parseColor("#F7B940") else Color.parseColor("#B86B00")
+
+            views.setTextColor(R.id.widget_city_name, primaryColor)
+            views.setTextColor(R.id.widget_updated_label, mutedColor)
+            views.setTextColor(R.id.widget_dynamic_report, primaryColor)
             views.setTextColor(R.id.widget_time_12h, primaryColor)
             views.setTextColor(R.id.widget_ampm_12h, secondaryColor)
             views.setTextColor(R.id.widget_time_24h, primaryColor)
-            views.setTextColor(R.id.widget_date_zone, primaryColor)
+            views.setTextColor(R.id.widget_date_clock, primaryColor)
+            views.setTextColor(R.id.widget_date_chevron, accentColor)
             views.setTextColor(R.id.widget_today_summary, secondaryColor)
+            views.setTextColor(R.id.widget_sun_times, primaryColor)
             views.setTextColor(R.id.widget_primary_temp, primaryColor)
             views.setTextColor(R.id.widget_secondary_condition, secondaryColor)
+            views.setTextColor(R.id.widget_feels_like, mutedColor)
+            views.setTextColor(R.id.widget_stat_hilo, primaryColor)
+            views.setTextColor(R.id.widget_stat_precip, primaryColor)
+            views.setTextColor(R.id.widget_stat_wind, primaryColor)
+            views.setTextColor(R.id.widget_stat_humidity, primaryColor)
 
             // Apply 12h vs 24h Clock visibility
             if (prefs.use24HourClock) {
@@ -201,17 +275,25 @@ class WeatherClockWidgetProvider : AppWidgetProvider() {
 
                 val primaryTemp = WeatherFormatters.formatPrimaryTemp(snapshot.currentTempF, prefs.unitMode)
                 val secondaryTemp = WeatherFormatters.formatSecondaryTemp(snapshot.currentTempF, prefs.unitMode)
+                val feelsLikeTemp = WeatherFormatters.formatPrimaryTemp(snapshot.feelsLikeF, prefs.unitMode)
                 views.setTextViewText(R.id.widget_primary_temp, primaryTemp)
                 views.setTextViewText(
                     R.id.widget_secondary_condition,
                     if (secondaryTemp != null) "$secondaryTemp • ${snapshot.conditionLabel}" else snapshot.conditionLabel
                 )
+                views.setTextViewText(R.id.widget_feels_like, "Feels like $feelsLikeTemp")
 
                 val hi = WeatherFormatters.formatCompactTemp(snapshot.highF, prefs.unitMode)
                 val lo = WeatherFormatters.formatCompactTemp(snapshot.lowF, prefs.unitMode)
-                views.setTextViewText(R.id.widget_stat_hilo, "↑$hi ↓$lo")
-                views.setTextViewText(R.id.widget_stat_precip, "${snapshot.precipProbability}% Rain")
-                views.setTextViewText(R.id.widget_stat_wind, WeatherFormatters.formatWind(snapshot.windMph, prefs.unitMode))
+                views.setTextViewText(R.id.widget_stat_hilo, "↑$hi  ↓$lo")
+
+                // Bottom Precipitation, Wind, and Humidity metrics
+                views.setTextViewText(R.id.widget_stat_precip, "Rain ${snapshot.precipProbability}%")
+                views.setTextViewText(
+                    R.id.widget_stat_wind,
+                    "Wind ${WeatherFormatters.formatWind(snapshot.windMph, prefs.unitMode)}"
+                )
+                views.setTextViewText(R.id.widget_stat_humidity, "Hum ${snapshot.humidityPercent}%")
 
                 // Render custom volumetric artwork & UV arc gauge
                 views.setImageViewBitmap(
@@ -244,6 +326,7 @@ class WeatherClockWidgetProvider : AppWidgetProvider() {
                         val cond = WeatherFormatters.mapWmoToCondition(day.weatherCode, true, day.precipProbability)
                         val isRainy = day.precipProbability >= 40 || day.weatherCode in 51..99
                         views.setImageViewBitmap(iconIds[idx], WidgetArtRenderer.renderWeatherIcon(cond, 48))
+                        views.setTextColor(labelIds[idx], primaryColor)
                         views.setTextViewText(
                             labelIds[idx],
                             "${day.dayShort} ${WeatherFormatters.formatCompactTemp(day.highF, prefs.unitMode)}"

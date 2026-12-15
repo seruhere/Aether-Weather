@@ -118,7 +118,11 @@ data class HourlyPoint(
     val precipProbability: Int,
     val weatherCode: Int,
     val isDay: Boolean,
-    val uvIndex: Double
+    val uvIndex: Double,
+    val precipMm: Double = 0.0,
+    val windMph: Double = 0.0,
+    val windDirectionDeg: Int = 0,
+    val humidityPercent: Int = 0
 )
 
 @JsonClass(generateAdapter = true)
@@ -133,7 +137,8 @@ data class DailyPoint(
     val windMaxMph: Double,
     val uvMax: Double,
     val sunriseIso: String,
-    val sunsetIso: String
+    val sunsetIso: String,
+    val dateLabel: String = ""
 )
 
 @JsonClass(generateAdapter = true)
@@ -175,7 +180,8 @@ data class WeatherSnapshot(
     val hourly: List<HourlyPoint>,
     val daily: List<DailyPoint>,
     val modelUsedName: String,
-    val updatedAtMillis: Long
+    val updatedAtMillis: Long,
+    val todayHourly: List<HourlyPoint> = emptyList()
 ) {
     val displayLocation: String
         get() = if (region.isNotBlank() && region != cityName) "$cityName, $region" else if (country.isNotBlank()) "$cityName, $country" else cityName
@@ -189,19 +195,23 @@ data class WeatherSnapshot(
     val todaySummary: String
         get() = WeatherFormatters.buildTodaySummary(weatherCode, windMph, precipProbability)
 
+    val isWindy: Boolean
+        get() = windMph >= 12.0
+
     val dynamicReportBadge: String
-        get() = when (conditionType) {
-            WeatherConditionType.CLEAR_DAY -> "Live • Bright & Clear"
-            WeatherConditionType.CLEAR_NIGHT -> "Live • Clear Starlight"
-            WeatherConditionType.PARTLY_CLOUDY_DAY -> "Live • Sun & Clouds"
-            WeatherConditionType.PARTLY_CLOUDY_NIGHT -> "Live • Calm Night"
-            WeatherConditionType.SHOWERS_SUN -> "Live • Passing Showers"
-            WeatherConditionType.OVERCAST -> "Live • Cloud Cover"
-            WeatherConditionType.FOG -> "Live • Misty Air"
-            WeatherConditionType.DRIZZLE -> "Live • Light Drizzle"
-            WeatherConditionType.RAIN -> "Live • Active Rain"
-            WeatherConditionType.SNOW -> "Live • Snowfall"
-            WeatherConditionType.THUNDERSTORM -> "Live • Storm Activity"
+        get() = when {
+            conditionType == WeatherConditionType.THUNDERSTORM -> "Live • Storm Activity"
+            conditionType == WeatherConditionType.SNOW -> "Live • Snowfall"
+            conditionType == WeatherConditionType.RAIN -> "Live • Active Rain"
+            conditionType == WeatherConditionType.DRIZZLE -> "Live • Light Drizzle"
+            conditionType == WeatherConditionType.SHOWERS_SUN -> "Live • Passing Showers"
+            isWindy -> "Live • Windy Gusts"
+            conditionType == WeatherConditionType.CLEAR_DAY -> "Live • Bright & Clear"
+            conditionType == WeatherConditionType.CLEAR_NIGHT -> "Live • Clear Starlight"
+            conditionType == WeatherConditionType.PARTLY_CLOUDY_DAY -> "Live • Sun & Clouds"
+            conditionType == WeatherConditionType.PARTLY_CLOUDY_NIGHT -> "Live • Calm Night"
+            conditionType == WeatherConditionType.OVERCAST -> "Live • Cloud Cover"
+            else -> "Live • Misty Air"
         }
 
     val modelOption: WeatherModelOption

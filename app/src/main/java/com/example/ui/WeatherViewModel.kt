@@ -181,6 +181,16 @@ class WeatherViewModel(application: Application) : AndroidViewModel(application)
         }
     }
 
+    fun toggleSaveCity(city: SavedCityEntity) {
+        viewModelScope.launch {
+            val savedNow = repository.toggleCitySaved(city.id)
+            _events.tryEmit(
+                if (savedNow) "Saved ${city.name} to Saved Cities"
+                else "Removed ${city.name} from Saved Cities"
+            )
+        }
+    }
+
     fun deleteCity(city: SavedCityEntity) {
         viewModelScope.launch {
             repository.deleteCity(city.id)

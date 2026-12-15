@@ -35,6 +35,7 @@ import androidx.compose.material.icons.rounded.DarkMode
 import androidx.compose.material.icons.rounded.LightMode
 import androidx.compose.material.icons.rounded.MyLocation
 import androidx.compose.material.icons.rounded.Refresh
+import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
@@ -49,15 +50,17 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.example.R
 import com.example.model.AppThemeMode
 import com.example.ui.WeatherUiState
-import com.example.ui.components.AirQualityAndUvCard
+import com.example.ui.components.AtmosphericVitalsSection
 import com.example.ui.components.FrostedWeatherWidgetCard
 import com.example.ui.components.HourlyForecastAndPrecipCard
-import com.example.ui.components.SevenDayOutlookCard
 import com.example.ui.components.SunAndMetricsCard
+import com.example.ui.components.TenDayOutlookCard
+import com.example.ui.components.TodayConditionsTimelineCard
 import com.example.ui.components.frostedGlassSurface
 import com.example.ui.components.liquidClickable
 import com.example.ui.theme.LocalLiquidTokens
@@ -75,6 +78,7 @@ fun WeatherDashboardScreen(
     onCycleThemeClick: () -> Unit,
     onRequestGpsClick: () -> Unit,
     onRefreshClick: () -> Unit,
+    onOpenSettingsClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     val listState = rememberLazyListState()
@@ -93,20 +97,21 @@ fun WeatherDashboardScreen(
             contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 28.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
-            // Top Bar: Active Weather Model Badge + Theme Toggle + GPS + Refresh (all with liquid click animation!)
+            // Top Bar: Active Weather Model Badge + Theme + GPS + Refresh + Settings
             item(key = "top_bar") {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Row(
                         modifier = Modifier
+                            .weight(1f)
                             .liquidClickable(cornerRadius = 20.dp, onClick = onModelBadgeClick)
                             .background(tokens.pillBackground)
                             .border(0.9.dp, tokens.pillBorder, RoundedCornerShape(20.dp))
                             .heightIn(min = 48.dp)
-                            .padding(horizontal = 14.dp, vertical = 8.dp)
+                            .padding(horizontal = 12.dp, vertical = 8.dp)
                             .testTag("active_model_badge"),
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(7.dp)
@@ -121,18 +126,22 @@ fun WeatherDashboardScreen(
                             Text(
                                 text = uiState.preferences.weatherModel.shortBadge,
                                 style = MaterialTheme.typography.labelLarge,
-                                color = tokens.primaryText
+                                color = tokens.primaryText,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
                             )
                             Text(
                                 text = uiState.preferences.weatherModel.resolution,
                                 style = MaterialTheme.typography.labelSmall,
-                                color = tokens.secondaryText
+                                color = tokens.secondaryText,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
                             )
                         }
                     }
 
                     Row(
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         // Animated Dark / Light / Auto Theme Toggle Button
@@ -218,6 +227,24 @@ fun WeatherDashboardScreen(
                                 )
                             }
                         }
+
+                        // Settings Gear Button
+                        Box(
+                            modifier = Modifier
+                                .size(48.dp)
+                                .liquidClickable(cornerRadius = 24.dp, onClick = onOpenSettingsClick)
+                                .background(tokens.pillBackground)
+                                .border(0.9.dp, tokens.pillBorder, CircleShape)
+                                .testTag("settings_button"),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Icon(
+                                imageVector = Icons.Rounded.Settings,
+                                contentDescription = stringResource(R.string.cd_open_settings),
+                                tint = tokens.primaryText,
+                                modifier = Modifier.size(20.dp)
+                            )
+                        }
                     }
                 }
             }
@@ -293,15 +320,14 @@ fun WeatherDashboardScreen(
                         HourlyForecastAndPrecipCard(
                             hourly = snapshot.hourly,
                             condition = snapshot.conditionType,
+                            isWindy = snapshot.isWindy,
                             preferences = uiState.preferences
                         )
                     }
 
-                    item(key = "aqi_uv") {
-                        AirQualityAndUvCard(
-                            airQuality = snapshot.airQuality,
-                            uvMaxToday = snapshot.daily.firstOrNull()?.uvMax ?: snapshot.uvIndex,
-                            condition = snapshot.conditionType,
+                    item(key = "atmospheric_vitals") {
+                        AtmosphericVitalsSection(
+                            snapshot = snapshot,
                             preferences = uiState.preferences
                         )
                     }
@@ -313,10 +339,18 @@ fun WeatherDashboardScreen(
                         )
                     }
 
-                    item(key = "seven_day") {
-                        SevenDayOutlookCard(
+                    item(key = "ten_day") {
+                        TenDayOutlookCard(
                             daily = snapshot.daily,
                             condition = snapshot.conditionType,
+                            isWindy = snapshot.isWindy,
+                            preferences = uiState.preferences
+                        )
+                    }
+
+                    item(key = "today_conditions_timeline") {
+                        TodayConditionsTimelineCard(
+                            snapshot = snapshot,
                             preferences = uiState.preferences
                         )
                     }

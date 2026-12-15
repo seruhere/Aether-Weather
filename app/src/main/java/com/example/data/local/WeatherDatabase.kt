@@ -10,6 +10,8 @@ import androidx.room.PrimaryKey
 import androidx.room.Query
 import androidx.room.Room
 import androidx.room.RoomDatabase
+import androidx.room.migration.Migration
+import androidx.sqlite.db.SupportSQLiteDatabase
 import kotlinx.coroutines.flow.Flow
 
 @Entity(tableName = "saved_cities")
@@ -22,6 +24,7 @@ data class SavedCityEntity(
     val longitude: Double,
     val isCurrentLocation: Boolean = false,
     val isWidgetPrimary: Boolean = false,
+    val isSaved: Boolean = false,
     val sortOrder: Int = 0
 )
 
@@ -58,6 +61,9 @@ interface WeatherDao {
     @Query("UPDATE saved_cities SET isWidgetPrimary = 1 WHERE id = :cityId")
     suspend fun markWidgetPrimary(cityId: Long)
 
+    @Query("UPDATE saved_cities SET isSaved = :saved WHERE id = :cityId")
+    suspend fun setCitySaved(cityId: Long, saved: Boolean)
+
     @Query("DELETE FROM saved_cities WHERE id = :cityId")
     suspend fun deleteCity(cityId: Long)
 
@@ -76,7 +82,7 @@ interface WeatherDao {
 
 @Database(
     entities = [SavedCityEntity::class, CachedWeatherEntity::class],
-    version = 1,
+    version = 2,
     exportSchema = false
 )
 abstract class WeatherDatabase : RoomDatabase() {
@@ -86,13 +92,23 @@ abstract class WeatherDatabase : RoomDatabase() {
         @Volatile
         private var INSTANCE: WeatherDatabase? = null
 
+        private val MIGRATION_1_2 = object : Migration(1, 2) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE saved_cities ADD COLUMN isSaved INTEGER NOT NULL DEFAULT 0")
+            }
+        }
+
         fun getInstance(context: Context): WeatherDatabase {
             return INSTANCE ?: synchronized(this) {
                 INSTANCE ?: Room.databaseBuilder(
                     context.applicationContext,
                     WeatherDatabase::class.java,
                     "aether_weather_db"
-                ).build().also { INSTANCE = it }
+                )
+                    .addMigrations(MIGRATION_1_2)
+                    .fallbackToDestructiveMigration(dropAllTables = true)
+                    .build()
+                    .also { INSTANCE = it }
             }
         }
     }

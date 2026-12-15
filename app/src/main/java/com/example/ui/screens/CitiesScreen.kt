@@ -21,6 +21,8 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Add
+import androidx.compose.material.icons.rounded.Bookmark
+import androidx.compose.material.icons.rounded.BookmarkBorder
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.DeleteOutline
 import androidx.compose.material.icons.rounded.LocationOn
@@ -54,6 +56,7 @@ import com.example.ui.components.frostedGlassSurface
 import com.example.ui.components.liquidClickable
 import com.example.ui.theme.LocalLiquidTokens
 import com.example.ui.theme.OutfitFontFamily
+import com.example.ui.theme.StatusDangerRed
 
 @Composable
 fun CitiesScreen(
@@ -62,12 +65,15 @@ fun CitiesScreen(
     onAddCity: (GeocodingCity) -> Unit,
     onSelectCity: (SavedCityEntity) -> Unit,
     onSetWidgetPrimary: (SavedCityEntity) -> Unit,
+    onToggleSaveCity: (SavedCityEntity) -> Unit,
     onDeleteCity: (SavedCityEntity) -> Unit,
     onRequestGpsClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     val tokens = LocalLiquidTokens.current
     val activeCondition = uiState.snapshot?.conditionType
+    val activeIsWindy = uiState.snapshot?.isWindy ?: false
+    val bookmarkedCities = uiState.savedCities.filter { it.isSaved }
 
     Box(
         modifier = modifier.fillMaxSize(),
@@ -77,7 +83,7 @@ fun CitiesScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .widthIn(max = 640.dp),
-            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 14.dp, bottom = 28.dp),
+            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 14.dp, bottom = 32.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
             item(key = "header") {
@@ -88,7 +94,7 @@ fun CitiesScreen(
                         color = tokens.primaryText
                     )
                     Text(
-                        text = "Manage saved locations & pick which city drives your Home Screen Widget",
+                        text = "Search locations, save favorite cities below, or pick your Home Widget city",
                         style = MaterialTheme.typography.bodyMedium,
                         color = tokens.secondaryText
                     )
@@ -157,6 +163,7 @@ fun CitiesScreen(
                                     opacity = uiState.preferences.glassOpacity,
                                     tint = uiState.preferences.glassTint,
                                     condition = activeCondition,
+                                    isWindy = activeIsWindy,
                                     dynamicWeatherAppearance = uiState.preferences.dynamicWeatherAppearance,
                                     elevated = true
                                 )
@@ -243,6 +250,7 @@ fun CitiesScreen(
                             opacity = uiState.preferences.glassOpacity,
                             tint = uiState.preferences.glassTint,
                             condition = activeCondition,
+                            isWindy = activeIsWindy,
                             dynamicWeatherAppearance = uiState.preferences.dynamicWeatherAppearance,
                             elevated = true
                         )
@@ -290,163 +298,361 @@ fun CitiesScreen(
                 }
             }
 
-            items(uiState.savedCities, key = { it.id }) { city ->
-                val isSelected = city.id == uiState.preferences.activeCityId
-                val cached = uiState.citySnapshots[city.id]
-
-                Column(
+            // Active / All Cities List (each city has Save alongside Delete)
+            item(key = "all_cities_header") {
+                Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .liquidClickable(cornerRadius = 22.dp) { onSelectCity(city) }
-                        .frostedGlassSurface(
-                            cornerRadius = 22.dp,
-                            opacity = uiState.preferences.glassOpacity,
-                            tint = uiState.preferences.glassTint,
-                            condition = cached?.conditionType ?: activeCondition,
-                            dynamicWeatherAppearance = uiState.preferences.dynamicWeatherAppearance,
-                            elevated = isSelected
-                        )
-                        .then(
-                            if (isSelected) {
-                                Modifier.border(
-                                    1.2.dp,
-                                    tokens.accentHighlight.copy(alpha = 0.78f),
-                                    RoundedCornerShape(22.dp)
-                                )
-                            } else Modifier
-                        )
-                        .padding(16.dp)
-                        .testTag("saved_city_card_${city.id}"),
-                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                        .padding(top = 4.dp, start = 2.dp, end = 2.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween
+                ) {
+                    Text(
+                        text = "Your Locations",
+                        style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
+                        color = tokens.primaryText
+                    )
+                    Text(
+                        text = "${uiState.savedCities.size} total",
+                        style = MaterialTheme.typography.labelMedium,
+                        color = tokens.secondaryText
+                    )
+                }
+            }
+
+            items(uiState.savedCities, key = { "all_${it.id}" }) { city ->
+                CityWeatherRowCard(
+                    city = city,
+                    uiState = uiState,
+                    activeCondition = activeCondition,
+                    activeIsWindy = activeIsWindy,
+                    canDelete = uiState.savedCities.size > 1,
+                    onSelectCity = { onSelectCity(city) },
+                    onSetWidgetPrimary = { onSetWidgetPrimary(city) },
+                    onToggleSaveCity = { onToggleSaveCity(city) },
+                    onDeleteCity = { onDeleteCity(city) },
+                    tagPrefix = "city_card"
+                )
+            }
+
+            // Dedicated Saved Cities Section Below
+            item(key = "saved_cities_header") {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(top = 8.dp, start = 2.dp, end = 2.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween
                 ) {
                     Row(
-                        modifier = Modifier.fillMaxWidth(),
                         verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.SpaceBetween
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
-                        Column(modifier = Modifier.weight(1f)) {
-                            Row(
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(6.dp)
-                            ) {
-                                if (city.isCurrentLocation) {
-                                    Icon(
-                                        imageVector = Icons.Rounded.MyLocation,
-                                        contentDescription = null,
-                                        tint = tokens.accentHighlight,
-                                        modifier = Modifier.size(15.dp)
-                                    )
-                                }
-                                Text(
-                                    text = if (city.region.isNotBlank()) "${city.name}, ${city.region}" else city.name,
-                                    style = MaterialTheme.typography.titleLarge,
-                                    color = tokens.primaryText,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis
-                                )
-                            }
-                            Text(
-                                text = cached?.conditionLabel ?: city.country,
-                                style = MaterialTheme.typography.bodyMedium,
-                                color = tokens.secondaryText,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
+                        Icon(
+                            imageVector = Icons.Rounded.Bookmark,
+                            contentDescription = null,
+                            tint = tokens.accentHighlight,
+                            modifier = Modifier.size(19.dp)
+                        )
+                        Text(
+                            text = stringResource(R.string.cities_saved_section_title),
+                            style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+                            color = tokens.primaryText
+                        )
+                    }
+                    Box(
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(10.dp))
+                            .background(tokens.accentHighlight.copy(alpha = 0.18f))
+                            .border(0.7.dp, tokens.accentHighlight.copy(alpha = 0.5f), RoundedCornerShape(10.dp))
+                            .padding(horizontal = 9.dp, vertical = 3.dp)
+                    ) {
+                        Text(
+                            text = "${bookmarkedCities.size} saved",
+                            style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
+                            color = tokens.accentHighlight
+                        )
+                    }
+                }
+            }
+
+            if (bookmarkedCities.isEmpty()) {
+                item(key = "saved_cities_empty") {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .frostedGlassSurface(
+                                cornerRadius = 20.dp,
+                                opacity = uiState.preferences.glassOpacity,
+                                tint = uiState.preferences.glassTint,
+                                condition = activeCondition,
+                                isWindy = activeIsWindy,
+                                dynamicWeatherAppearance = uiState.preferences.dynamicWeatherAppearance
+                            )
+                            .padding(16.dp)
+                            .testTag("saved_cities_empty_state"),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(12.dp)
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .size(40.dp)
+                                .clip(CircleShape)
+                                .background(tokens.pillBackground)
+                                .border(0.8.dp, tokens.pillBorder, CircleShape),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Icon(
+                                imageVector = Icons.Rounded.BookmarkBorder,
+                                contentDescription = null,
+                                tint = tokens.accentHighlight,
+                                modifier = Modifier.size(20.dp)
                             )
                         }
-
-                        if (cached != null) {
-                            Row(
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(8.dp)
-                            ) {
-                                VolumetricWeatherArtwork(
-                                    condition = cached.conditionType,
-                                    modifier = Modifier.size(34.dp)
-                                )
-                                Text(
-                                    text = WeatherFormatters.formatPrimaryTemp(
-                                        cached.currentTempF,
-                                        uiState.preferences.unitMode
-                                    ),
-                                    style = MaterialTheme.typography.headlineMedium.copy(
-                                        fontFamily = OutfitFontFamily,
-                                        fontSize = 26.sp
-                                    ),
-                                    color = tokens.primaryText
-                                )
-                            }
+                        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                            Text(
+                                text = stringResource(R.string.cities_saved_empty_title),
+                                style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold),
+                                color = tokens.primaryText
+                            )
+                            Text(
+                                text = stringResource(R.string.cities_saved_empty_desc),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = tokens.secondaryText
+                            )
                         }
                     }
+                }
+            } else {
+                items(bookmarkedCities, key = { "saved_${it.id}" }) { city ->
+                    CityWeatherRowCard(
+                        city = city,
+                        uiState = uiState,
+                        activeCondition = activeCondition,
+                        activeIsWindy = activeIsWindy,
+                        canDelete = uiState.savedCities.size > 1,
+                        onSelectCity = { onSelectCity(city) },
+                        onSetWidgetPrimary = { onSetWidgetPrimary(city) },
+                        onToggleSaveCity = { onToggleSaveCity(city) },
+                        onDeleteCity = { onDeleteCity(city) },
+                        tagPrefix = "bookmarked_city_card"
+                    )
+                }
+            }
+        }
+    }
+}
 
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.SpaceBetween
+@Composable
+private fun CityWeatherRowCard(
+    city: SavedCityEntity,
+    uiState: WeatherUiState,
+    activeCondition: com.example.model.WeatherConditionType?,
+    activeIsWindy: Boolean,
+    canDelete: Boolean,
+    onSelectCity: () -> Unit,
+    onSetWidgetPrimary: () -> Unit,
+    onToggleSaveCity: () -> Unit,
+    onDeleteCity: () -> Unit,
+    tagPrefix: String
+) {
+    val tokens = LocalLiquidTokens.current
+    val isSelected = city.id == uiState.preferences.activeCityId
+    val cached = uiState.citySnapshots[city.id]
+
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .liquidClickable(cornerRadius = 22.dp, onClick = onSelectCity)
+            .frostedGlassSurface(
+                cornerRadius = 22.dp,
+                opacity = uiState.preferences.glassOpacity,
+                tint = uiState.preferences.glassTint,
+                condition = cached?.conditionType ?: activeCondition,
+                isWindy = cached?.isWindy ?: activeIsWindy,
+                dynamicWeatherAppearance = uiState.preferences.dynamicWeatherAppearance,
+                elevated = isSelected
+            )
+            .then(
+                if (isSelected) {
+                    Modifier.border(
+                        1.2.dp,
+                        tokens.accentHighlight.copy(alpha = 0.78f),
+                        RoundedCornerShape(22.dp)
+                    )
+                } else Modifier
+            )
+            .padding(16.dp)
+            .testTag("${tagPrefix}_${city.id}"),
+        verticalArrangement = Arrangement.spacedBy(10.dp)
+    ) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween
+        ) {
+            Column(modifier = Modifier.weight(1f)) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    if (city.isCurrentLocation) {
+                        Icon(
+                            imageVector = Icons.Rounded.MyLocation,
+                            contentDescription = null,
+                            tint = tokens.accentHighlight,
+                            modifier = Modifier.size(15.dp)
+                        )
+                    }
+                    Text(
+                        text = if (city.region.isNotBlank()) "${city.name}, ${city.region}" else city.name,
+                        style = MaterialTheme.typography.titleLarge,
+                        color = tokens.primaryText,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
+                Text(
+                    text = cached?.conditionLabel ?: city.country,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = tokens.secondaryText,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
+
+            if (cached != null) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    VolumetricWeatherArtwork(
+                        condition = cached.conditionType,
+                        modifier = Modifier.size(34.dp)
+                    )
+                    Text(
+                        text = WeatherFormatters.formatPrimaryTemp(
+                            cached.currentTempF,
+                            uiState.preferences.unitMode
+                        ),
+                        style = MaterialTheme.typography.headlineMedium.copy(
+                            fontFamily = OutfitFontFamily,
+                            fontSize = 26.sp
+                        ),
+                        color = tokens.primaryText
+                    )
+                }
+            }
+        }
+
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween
+        ) {
+            if (city.isWidgetPrimary) {
+                Row(
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(10.dp))
+                        .background(tokens.accentHighlight.copy(alpha = 0.22f))
+                        .border(0.8.dp, tokens.accentHighlight.copy(alpha = 0.65f), RoundedCornerShape(10.dp))
+                        .padding(horizontal = 10.dp, vertical = 6.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(5.dp)
+                ) {
+                    Icon(
+                        imageVector = Icons.Rounded.Widgets,
+                        contentDescription = null,
+                        tint = tokens.accentHighlight,
+                        modifier = Modifier.size(14.dp)
+                    )
+                    Text(
+                        text = stringResource(R.string.cities_widget_badge),
+                        style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.SemiBold),
+                        color = tokens.accentHighlight
+                    )
+                }
+            } else {
+                Row(
+                    modifier = Modifier
+                        .liquidClickable(cornerRadius = 10.dp, onClick = onSetWidgetPrimary)
+                        .background(tokens.pillBackground)
+                        .border(0.8.dp, tokens.pillBorder, RoundedCornerShape(10.dp))
+                        .heightIn(min = 40.dp)
+                        .padding(horizontal = 12.dp, vertical = 6.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(5.dp)
+                ) {
+                    Icon(
+                        imageVector = Icons.Rounded.Widgets,
+                        contentDescription = null,
+                        tint = tokens.secondaryText,
+                        modifier = Modifier.size(14.dp)
+                    )
+                    Text(
+                        text = stringResource(R.string.cities_set_widget),
+                        style = MaterialTheme.typography.labelMedium,
+                        color = tokens.primaryText
+                    )
+                }
+            }
+
+            // Right-side Action Controls: Save alongside Delete
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                Row(
+                    modifier = Modifier
+                        .liquidClickable(cornerRadius = 12.dp, onClick = onToggleSaveCity)
+                        .background(
+                            if (city.isSaved) tokens.accentHighlight.copy(alpha = 0.22f)
+                            else tokens.pillBackground
+                        )
+                        .border(
+                            width = if (city.isSaved) 1.dp else 0.8.dp,
+                            color = if (city.isSaved) tokens.accentHighlight else tokens.pillBorder,
+                            shape = RoundedCornerShape(12.dp)
+                        )
+                        .heightIn(min = 42.dp)
+                        .padding(horizontal = 11.dp, vertical = 6.dp)
+                        .testTag("${tagPrefix}_save_${city.id}"),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(4.dp)
+                ) {
+                    Icon(
+                        imageVector = if (city.isSaved) Icons.Rounded.Bookmark else Icons.Rounded.BookmarkBorder,
+                        contentDescription = if (city.isSaved) "Unsave ${city.name}" else "Save ${city.name}",
+                        tint = if (city.isSaved) tokens.accentHighlight else tokens.primaryText,
+                        modifier = Modifier.size(16.dp)
+                    )
+                    Text(
+                        text = if (city.isSaved) stringResource(R.string.cities_saved_label)
+                        else stringResource(R.string.cities_save_action),
+                        style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.SemiBold),
+                        color = if (city.isSaved) tokens.accentHighlight else tokens.primaryText
+                    )
+                }
+
+                if (canDelete) {
+                    Box(
+                        modifier = Modifier
+                            .size(44.dp)
+                            .liquidClickable(cornerRadius = 22.dp, onClick = onDeleteCity)
+                            .background(tokens.pillBackground)
+                            .border(0.8.dp, tokens.pillBorder, CircleShape)
+                            .testTag("${tagPrefix}_delete_${city.id}"),
+                        contentAlignment = Alignment.Center
                     ) {
-                        if (city.isWidgetPrimary) {
-                            Row(
-                                modifier = Modifier
-                                    .clip(RoundedCornerShape(10.dp))
-                                    .background(tokens.accentHighlight.copy(alpha = 0.22f))
-                                    .border(0.8.dp, tokens.accentHighlight.copy(alpha = 0.65f), RoundedCornerShape(10.dp))
-                                    .padding(horizontal = 10.dp, vertical = 5.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(5.dp)
-                            ) {
-                                Icon(
-                                    imageVector = Icons.Rounded.Widgets,
-                                    contentDescription = null,
-                                    tint = tokens.accentHighlight,
-                                    modifier = Modifier.size(14.dp)
-                                )
-                                Text(
-                                    text = stringResource(R.string.cities_widget_badge),
-                                    style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.SemiBold),
-                                    color = tokens.accentHighlight
-                                )
-                            }
-                        } else {
-                            Row(
-                                modifier = Modifier
-                                    .liquidClickable(cornerRadius = 10.dp) { onSetWidgetPrimary(city) }
-                                    .background(tokens.pillBackground)
-                                    .border(0.8.dp, tokens.pillBorder, RoundedCornerShape(10.dp))
-                                    .heightIn(min = 38.dp)
-                                    .padding(horizontal = 12.dp, vertical = 6.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(5.dp)
-                            ) {
-                                Icon(
-                                    imageVector = Icons.Rounded.Widgets,
-                                    contentDescription = null,
-                                    tint = tokens.secondaryText,
-                                    modifier = Modifier.size(14.dp)
-                                )
-                                Text(
-                                    text = stringResource(R.string.cities_set_widget),
-                                    style = MaterialTheme.typography.labelMedium,
-                                    color = tokens.primaryText
-                                )
-                            }
-                        }
-
-                        if (uiState.savedCities.size > 1) {
-                            Box(
-                                modifier = Modifier
-                                    .size(44.dp)
-                                    .liquidClickable(cornerRadius = 22.dp) { onDeleteCity(city) },
-                                contentAlignment = Alignment.Center
-                            ) {
-                                Icon(
-                                    imageVector = Icons.Rounded.DeleteOutline,
-                                    contentDescription = "Remove ${city.name}",
-                                    tint = tokens.mutedText
-                                )
-                            }
-                        } else {
-                            Spacer(modifier = Modifier.height(1.dp))
-                        }
+                        Icon(
+                            imageVector = Icons.Rounded.DeleteOutline,
+                            contentDescription = "Delete ${city.name}",
+                            tint = StatusDangerRed.copy(alpha = 0.90f),
+                            modifier = Modifier.size(20.dp)
+                        )
                     }
+                } else {
+                    Spacer(modifier = Modifier.height(1.dp))
                 }
             }
         }

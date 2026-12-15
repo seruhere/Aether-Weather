@@ -23,9 +23,12 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Air
+import androidx.compose.material.icons.rounded.CalendarMonth
+import androidx.compose.material.icons.rounded.ChevronRight
 import androidx.compose.material.icons.rounded.LocationOn
 import androidx.compose.material.icons.rounded.NightsStay
 import androidx.compose.material.icons.rounded.Umbrella
+import androidx.compose.material.icons.rounded.WaterDrop
 import androidx.compose.material.icons.rounded.WbSunny
 import androidx.compose.material.icons.rounded.WbTwilight
 import androidx.compose.material3.Icon
@@ -56,6 +59,7 @@ import com.example.model.WeatherSnapshot
 import com.example.model.WidgetPreferences
 import com.example.ui.theme.LocalLiquidTokens
 import com.example.ui.theme.OutfitFontFamily
+import com.example.ui.theme.SkyRainBlue
 import kotlinx.coroutines.delay
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -85,7 +89,8 @@ fun FrostedWeatherWidgetCard(
         condition = snapshot.conditionType,
         tint = preferences.glassTint,
         isDark = tokens.isDark,
-        dynamicEnabled = preferences.dynamicWeatherAppearance
+        dynamicEnabled = preferences.dynamicWeatherAppearance,
+        isWindy = snapshot.isWindy
     )
 
     val nowDate = remember(nowMillis) { Date(nowMillis) }
@@ -108,12 +113,15 @@ fun FrostedWeatherWidgetCard(
     val sunsetText = remember(snapshot.sunsetIso, preferences.use24HourClock) {
         WeatherFormatters.formatClockFromIso(snapshot.sunsetIso, preferences.use24HourClock)
     }
+    val feelsLikeText = remember(snapshot.feelsLikeF, preferences.unitMode) {
+        WeatherFormatters.formatPrimaryTemp(snapshot.feelsLikeF, preferences.unitMode)
+    }
 
     val livePulse = rememberInfiniteTransition(label = "live_report_pulse")
     val liveDotAlpha by livePulse.animateFloat(
-        initialValue = 0.45f,
+        initialValue = 0.40f,
         targetValue = 1f,
-        animationSpec = infiniteRepeatable(tween(1200), RepeatMode.Reverse),
+        animationSpec = infiniteRepeatable(tween(1100), RepeatMode.Reverse),
         label = "live_dot_alpha"
     )
 
@@ -122,24 +130,27 @@ fun FrostedWeatherWidgetCard(
     val cdForecast = stringResource(R.string.cd_open_forecast)
     val cdLocation = stringResource(R.string.cd_location_pill)
 
+    // Smooth 28dp outer corner radius with concentric 18dp / 14dp inner elements (no sharp turns!)
     BoxWithConstraints(
         modifier = modifier
             .fillMaxWidth()
             .liquidFrostedGlass(
-                cornerRadius = 26.dp,
+                cornerRadius = 28.dp,
                 opacity = preferences.glassOpacity,
                 tint = preferences.glassTint,
                 condition = snapshot.conditionType,
                 dynamicWeatherAppearance = preferences.dynamicWeatherAppearance,
+                isWindy = snapshot.isWindy,
                 elevated = false,
                 animatedSheen = true
             )
     ) {
         val isCompactWidth = maxWidth < 380.dp
 
-        // Dynamic live weather atmospheric particles layer inside the liquid glass
+        // Live animated weather effects (wind streams, rain + ripples, snow, sun glow, stars, lightning)
         DynamicWeatherParticlesOverlay(
             condition = snapshot.conditionType,
+            windMph = snapshot.windMph,
             enabled = preferences.dynamicWeatherAppearance,
             modifier = Modifier.matchParentSize()
         )
@@ -150,27 +161,23 @@ fun FrostedWeatherWidgetCard(
                 .padding(14.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
-            // Top two-column hero row matching the attached mockup
+            // TOP TWO-COLUMN HERO: Clock & Location (Left) + Live Weather Card (Right)
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(10.dp),
                 verticalAlignment = Alignment.Top
             ) {
-                // LEFT COLUMN: Location Pill + Dynamic Status + Clickable Time + Clickable Date + Today Summary
+                // LEFT COLUMN: Location Pill + Dynamic Status + Clickable Time + Today Summary + Sunrise/Sunset
                 Column(
-                    modifier = Modifier.weight(0.96f),
-                    verticalArrangement = Arrangement.spacedBy(6.dp)
+                    modifier = Modifier.weight(0.95f),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     // Location Pill
                     Row(
                         modifier = Modifier
                             .liquidClickable(cornerRadius = 14.dp, onClick = onLocationClick)
-                            .background(tokens.locationPillBg)
-                            .border(
-                                width = 0.9.dp,
-                                color = tokens.pillBorder,
-                                shape = RoundedCornerShape(14.dp)
-                            )
+                            .background(tokens.locationPillBg, RoundedCornerShape(14.dp))
+                            .border(0.9.dp, tokens.pillBorder, RoundedCornerShape(14.dp))
                             .heightIn(min = 48.dp)
                             .padding(horizontal = 10.dp, vertical = 7.dp)
                             .testTag("widget_location_pill")
@@ -181,7 +188,7 @@ fun FrostedWeatherWidgetCard(
                         Icon(
                             imageVector = Icons.Rounded.LocationOn,
                             contentDescription = null,
-                            tint = tokens.locationPillText,
+                            tint = atmosphere.accentGlow,
                             modifier = Modifier.size(16.dp)
                         )
                         Column(modifier = Modifier.weight(1f, fill = false)) {
@@ -211,15 +218,15 @@ fun FrostedWeatherWidgetCard(
                             modifier = Modifier
                                 .clip(RoundedCornerShape(10.dp))
                                 .background(tokens.pillBackground)
-                                .border(0.7.dp, atmosphere.accentGlow.copy(alpha = 0.55f), RoundedCornerShape(10.dp))
-                                .padding(horizontal = 8.dp, vertical = 3.dp)
+                                .border(0.8.dp, atmosphere.accentGlow.copy(alpha = 0.55f), RoundedCornerShape(10.dp))
+                                .padding(horizontal = 8.dp, vertical = 4.dp)
                                 .testTag("dynamic_weather_report_badge"),
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(5.dp)
                         ) {
                             Box(
                                 modifier = Modifier
-                                    .size(6.dp)
+                                    .size(7.dp)
                                     .clip(CircleShape)
                                     .background(atmosphere.accentGlow.copy(alpha = liveDotAlpha))
                             )
@@ -236,11 +243,12 @@ fun FrostedWeatherWidgetCard(
                         }
                     }
 
-                    // CLICKABLE TIME -> Opens Device Clock App with liquid click animation
+                    // CLICKABLE TIME -> Opens Device Clock App
                     Row(
                         modifier = Modifier
+                            .fillMaxWidth()
                             .liquidClickable(cornerRadius = 14.dp, onClick = onClockClick)
-                            .heightIn(min = 48.dp)
+                            .heightIn(min = 56.dp)
                             .padding(horizontal = 4.dp, vertical = 2.dp)
                             .testTag("widget_clock_target")
                             .semantics { contentDescription = cdClock },
@@ -251,8 +259,8 @@ fun FrostedWeatherWidgetCard(
                             style = MaterialTheme.typography.displayLarge.copy(
                                 fontFamily = OutfitFontFamily,
                                 fontWeight = FontWeight.Light,
-                                fontSize = if (isCompactWidth) 40.sp else 50.sp,
-                                lineHeight = if (isCompactWidth) 44.sp else 54.sp
+                                fontSize = if (isCompactWidth) 42.sp else 52.sp,
+                                lineHeight = if (isCompactWidth) 46.sp else 56.sp
                             ),
                             color = tokens.primaryText,
                             maxLines = 1
@@ -267,31 +275,9 @@ fun FrostedWeatherWidgetCard(
                                     fontSize = if (isCompactWidth) 13.sp else 16.sp
                                 ),
                                 color = tokens.secondaryText,
-                                modifier = Modifier.padding(bottom = 6.dp)
+                                modifier = Modifier.padding(bottom = 7.dp)
                             )
                         }
-                    }
-
-                    // CLICKABLE DATE -> Opens Device Calendar App with liquid click animation
-                    Box(
-                        modifier = Modifier
-                            .liquidClickable(cornerRadius = 10.dp, onClick = onDateClick)
-                            .heightIn(min = 48.dp)
-                            .padding(horizontal = 4.dp, vertical = 4.dp)
-                            .testTag("widget_date_target")
-                            .semantics { contentDescription = cdCalendar },
-                        contentAlignment = Alignment.CenterStart
-                    ) {
-                        Text(
-                            text = fullDateText,
-                            style = MaterialTheme.typography.titleSmall.copy(
-                                fontWeight = FontWeight.SemiBold,
-                                fontSize = if (isCompactWidth) 12.sp else 13.5.sp
-                            ),
-                            color = tokens.primaryText,
-                            maxLines = 2,
-                            overflow = TextOverflow.Ellipsis
-                        )
                     }
 
                     // Today Summary Line
@@ -317,14 +303,14 @@ fun FrostedWeatherWidgetCard(
                         )
                     }
 
-                    // Sunrise & Sunset Compact Pill directly on the widget!
+                    // Sunrise & Sunset Pill
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .liquidClickable(cornerRadius = 10.dp, onClick = onWeatherClick)
-                            .background(tokens.pillBackground)
-                            .border(0.7.dp, tokens.pillBorder, RoundedCornerShape(10.dp))
-                            .padding(horizontal = 7.dp, vertical = 5.dp)
+                            .liquidClickable(cornerRadius = 12.dp, onClick = onWeatherClick)
+                            .background(tokens.pillBackground, RoundedCornerShape(12.dp))
+                            .border(0.8.dp, tokens.pillBorder, RoundedCornerShape(12.dp))
+                            .padding(horizontal = 8.dp, vertical = 6.dp)
                             .testTag("widget_sun_times_pill"),
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.SpaceBetween
@@ -375,32 +361,34 @@ fun FrostedWeatherWidgetCard(
                 // RIGHT COLUMN: Elevated Liquid Frosted Weather Tile -> Opens Full Weather Forecast
                 Column(
                     modifier = Modifier
-                        .weight(1.06f)
-                        .liquidClickable(cornerRadius = 20.dp, onClick = onWeatherClick)
+                        .weight(1.05f)
+                        .liquidClickable(cornerRadius = 18.dp, onClick = onWeatherClick)
                         .liquidFrostedGlass(
-                            cornerRadius = 20.dp,
+                            cornerRadius = 18.dp,
                             opacity = preferences.glassOpacity,
                             tint = preferences.glassTint,
                             condition = snapshot.conditionType,
                             dynamicWeatherAppearance = preferences.dynamicWeatherAppearance,
+                            isWindy = snapshot.isWindy,
                             elevated = true,
                             animatedSheen = false
                         )
-                        .padding(horizontal = 10.dp, vertical = 10.dp)
+                        .padding(horizontal = 12.dp, vertical = 10.dp)
                         .testTag("widget_weather_target")
                         .semantics { contentDescription = cdForecast },
-                    verticalArrangement = Arrangement.spacedBy(6.dp)
+                    verticalArrangement = Arrangement.spacedBy(5.dp)
                 ) {
-                    // Volumetric 3D Weather Illustration + UV Arc Gauge
+                    // Live Animated Volumetric Weather Illustration + UV Arc Gauge
                     Box(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .height(if (isCompactWidth) 92.dp else 110.dp)
+                            .height(if (isCompactWidth) 88.dp else 104.dp)
                     ) {
                         VolumetricWeatherArtwork(
                             condition = snapshot.conditionType,
+                            liveMotion = true,
                             modifier = Modifier
-                                .size(if (isCompactWidth) 88.dp else 106.dp)
+                                .size(if (isCompactWidth) 84.dp else 100.dp)
                                 .align(Alignment.TopCenter)
                         )
 
@@ -412,7 +400,7 @@ fun FrostedWeatherWidgetCard(
                         ) {
                             UvArcGauge(
                                 uvIndex = snapshot.uvIndex,
-                                modifier = Modifier.size(if (isCompactWidth) 34.dp else 40.dp)
+                                modifier = Modifier.size(if (isCompactWidth) 34.dp else 38.dp)
                             )
                             Text(
                                 text = "UV ${snapshot.uvIndex.toInt()}",
@@ -422,13 +410,14 @@ fun FrostedWeatherWidgetCard(
                         }
                     }
 
-                    // Primary Temperature + Dual Secondary Temp & Condition
-                    Column(
+                    // Primary Temperature + High/Low badge
+                    val primaryTemp = WeatherFormatters.formatPrimaryTemp(snapshot.currentTempF, preferences.unitMode)
+                    val secondaryTemp = WeatherFormatters.formatSecondaryTemp(snapshot.currentTempF, preferences.unitMode)
+                    Row(
                         modifier = Modifier.fillMaxWidth(),
-                        verticalArrangement = Arrangement.spacedBy(1.dp)
+                        verticalAlignment = Alignment.Bottom,
+                        horizontalArrangement = Arrangement.SpaceBetween
                     ) {
-                        val primaryTemp = WeatherFormatters.formatPrimaryTemp(snapshot.currentTempF, preferences.unitMode)
-                        val secondaryTemp = WeatherFormatters.formatSecondaryTemp(snapshot.currentTempF, preferences.unitMode)
                         Text(
                             text = primaryTemp,
                             style = MaterialTheme.typography.displayMedium.copy(
@@ -441,59 +430,125 @@ fun FrostedWeatherWidgetCard(
                             maxLines = 1
                         )
                         Text(
-                            text = if (secondaryTemp != null) {
-                                "$secondaryTemp • ${snapshot.conditionLabel}"
-                            } else {
-                                snapshot.conditionLabel
-                            },
-                            style = MaterialTheme.typography.labelMedium.copy(
-                                fontSize = if (isCompactWidth) 11.sp else 12.sp,
-                                fontWeight = FontWeight.Medium
+                            text = "↑${WeatherFormatters.formatCompactTemp(snapshot.highF, preferences.unitMode)} ↓${WeatherFormatters.formatCompactTemp(snapshot.lowF, preferences.unitMode)}",
+                            style = MaterialTheme.typography.labelSmall.copy(
+                                fontSize = 10.sp,
+                                fontWeight = FontWeight.SemiBold
                             ),
                             color = tokens.secondaryText,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
+                            modifier = Modifier.padding(bottom = 5.dp)
                         )
                     }
 
-                    // 3 Mini Stat Pills (High/Low, Precip, Wind)
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(4.dp)
-                    ) {
-                        MiniStatPill(
-                            text = "↑${WeatherFormatters.formatCompactTemp(snapshot.highF, preferences.unitMode)} ↓${WeatherFormatters.formatCompactTemp(snapshot.lowF, preferences.unitMode)}",
-                            modifier = Modifier.weight(1.15f)
-                        )
-                        MiniStatPill(
-                            icon = {
-                                Icon(
-                                    imageVector = Icons.Rounded.Umbrella,
-                                    contentDescription = null,
-                                    tint = tokens.primaryText,
-                                    modifier = Modifier.size(10.dp)
-                                )
-                            },
-                            text = "${snapshot.precipProbability}%",
-                            modifier = Modifier.weight(0.85f)
-                        )
-                        MiniStatPill(
-                            icon = {
-                                Icon(
-                                    imageVector = Icons.Rounded.Air,
-                                    contentDescription = null,
-                                    tint = tokens.primaryText,
-                                    modifier = Modifier.size(10.dp)
-                                )
-                            },
-                            text = WeatherFormatters.formatWind(snapshot.windMph, preferences.unitMode),
-                            modifier = Modifier.weight(1f)
-                        )
-                    }
+                    // Dual Secondary Temp & Condition
+                    Text(
+                        text = if (secondaryTemp != null) {
+                            "$secondaryTemp • ${snapshot.conditionLabel}"
+                        } else {
+                            snapshot.conditionLabel
+                        },
+                        style = MaterialTheme.typography.labelMedium.copy(
+                            fontSize = if (isCompactWidth) 11.sp else 12.sp,
+                            fontWeight = FontWeight.Medium
+                        ),
+                        color = tokens.primaryText,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+
+                    // "Feels like" directly inside the widget!
+                    Text(
+                        text = "${stringResource(R.string.label_feels_like)} $feelsLikeText",
+                        style = MaterialTheme.typography.labelSmall.copy(
+                            fontSize = 10.5.sp,
+                            fontWeight = FontWeight.Medium
+                        ),
+                        color = atmosphere.accentGlow,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.testTag("widget_feels_like")
+                    )
                 }
             }
 
-            // BOTTOM 5-DAY FORECAST STRIP -> Clicking opens Full Weather Forecast with liquid bounce
+            // ERGONOMIC FULL-WIDTH CLICKABLE DATE & DAY BAR -> Easy thumb reach to open Device Calendar App!
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .liquidClickable(cornerRadius = 15.dp, onClick = onDateClick)
+                    .background(tokens.pillBackground, RoundedCornerShape(15.dp))
+                    .border(0.9.dp, tokens.pillBorder, RoundedCornerShape(15.dp))
+                    .heightIn(min = 52.dp)
+                    .padding(horizontal = 14.dp, vertical = 10.dp)
+                    .testTag("widget_date_target")
+                    .semantics { contentDescription = cdCalendar },
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween
+            ) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    modifier = Modifier.weight(1f)
+                ) {
+                    Icon(
+                        imageVector = Icons.Rounded.CalendarMonth,
+                        contentDescription = null,
+                        tint = atmosphere.accentGlow,
+                        modifier = Modifier.size(20.dp)
+                    )
+                    Text(
+                        text = fullDateText,
+                        style = MaterialTheme.typography.titleSmall.copy(
+                            fontWeight = FontWeight.SemiBold,
+                            fontSize = 14.sp
+                        ),
+                        color = tokens.primaryText,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
+                Icon(
+                    imageVector = Icons.Rounded.ChevronRight,
+                    contentDescription = null,
+                    tint = tokens.secondaryText,
+                    modifier = Modifier.size(18.dp)
+                )
+            }
+
+            // BOTTOM METRICS STRIP: Precipitation, Wind, and Humidity cleanly on the bottom!
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .testTag("widget_bottom_metrics_strip"),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                BottomVitalPill(
+                    icon = Icons.Rounded.Umbrella,
+                    iconTint = SkyRainBlue,
+                    label = stringResource(R.string.label_precip),
+                    value = "${snapshot.precipProbability}%",
+                    onClick = onWeatherClick,
+                    modifier = Modifier.weight(1f)
+                )
+                BottomVitalPill(
+                    icon = Icons.Rounded.Air,
+                    iconTint = atmosphere.accentGlow,
+                    label = stringResource(R.string.label_wind),
+                    value = WeatherFormatters.formatWind(snapshot.windMph, preferences.unitMode),
+                    onClick = onWeatherClick,
+                    modifier = Modifier.weight(1f)
+                )
+                BottomVitalPill(
+                    icon = Icons.Rounded.WaterDrop,
+                    iconTint = SkyRainBlue,
+                    label = stringResource(R.string.label_humidity),
+                    value = "${snapshot.humidityPercent}%",
+                    onClick = onWeatherClick,
+                    modifier = Modifier.weight(1f)
+                )
+            }
+
+            // BOTTOM 5-DAY FORECAST STRIP -> Clicking opens Full Weather Forecast
             val fiveDays = remember(snapshot.daily) {
                 if (snapshot.daily.size >= 6) snapshot.daily.drop(1).take(5) else snapshot.daily.take(5)
             }
@@ -524,32 +579,48 @@ fun FrostedWeatherWidgetCard(
 }
 
 @Composable
-private fun MiniStatPill(
-    text: String,
-    modifier: Modifier = Modifier,
-    icon: (@Composable () -> Unit)? = null
+private fun BottomVitalPill(
+    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    iconTint: androidx.compose.ui.graphics.Color,
+    label: String,
+    value: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
 ) {
     val tokens = LocalLiquidTokens.current
     Row(
         modifier = modifier
-            .clip(RoundedCornerShape(8.dp))
-            .background(tokens.pillBackground)
-            .border(0.6.dp, tokens.pillBorder, RoundedCornerShape(8.dp))
-            .padding(horizontal = 4.dp, vertical = 4.dp),
-        horizontalArrangement = Arrangement.Center,
-        verticalAlignment = Alignment.CenterVertically
+            .liquidClickable(cornerRadius = 14.dp, onClick = onClick)
+            .background(tokens.pillBackground, RoundedCornerShape(14.dp))
+            .border(0.8.dp, tokens.pillBorder, RoundedCornerShape(14.dp))
+            .padding(horizontal = 8.dp, vertical = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.Center
     ) {
-        if (icon != null) {
-            icon()
-            Spacer(modifier = Modifier.width(2.dp))
-        }
-        Text(
-            text = text,
-            style = MaterialTheme.typography.labelSmall.copy(fontSize = 9.sp),
-            color = tokens.primaryText,
-            maxLines = 1,
-            overflow = TextOverflow.Clip
+        Icon(
+            imageVector = icon,
+            contentDescription = null,
+            tint = iconTint,
+            modifier = Modifier.size(15.dp)
         )
+        Spacer(modifier = Modifier.width(5.dp))
+        Column {
+            Text(
+                text = value,
+                style = MaterialTheme.typography.labelLarge.copy(
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 11.5.sp
+                ),
+                color = tokens.primaryText,
+                maxLines = 1
+            )
+            Text(
+                text = label,
+                style = MaterialTheme.typography.labelSmall.copy(fontSize = 9.5.sp),
+                color = tokens.secondaryText,
+                maxLines = 1
+            )
+        }
     }
 }
 
@@ -568,9 +639,9 @@ private fun FiveDayGlassPill(
 
     Column(
         modifier = modifier
-            .liquidClickable(cornerRadius = 13.dp, onClick = onClick)
-            .background(tokens.pillBackground)
-            .border(0.8.dp, tokens.pillBorder, RoundedCornerShape(13.dp))
+            .liquidClickable(cornerRadius = 14.dp, onClick = onClick)
+            .background(tokens.pillBackground, RoundedCornerShape(14.dp))
+            .border(0.8.dp, tokens.pillBorder, RoundedCornerShape(14.dp))
             .heightIn(min = 56.dp)
             .padding(horizontal = 5.dp, vertical = 7.dp),
         horizontalAlignment = Alignment.CenterHorizontally,

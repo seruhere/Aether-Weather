@@ -23,79 +23,95 @@ object WidgetArtRenderer {
         isDark: Boolean,
         dynamicWeather: Boolean,
         opacity: Float,
+        isWindy: Boolean = false,
         widthPx: Int = 720,
-        heightPx: Int = 440
+        heightPx: Int = 460,
+        cornerRadiusPx: Float = 52f
     ): Bitmap {
-        val bmp = Bitmap.createBitmap(widthPx, heightPx, Bitmap.Config.ARGB_8888)
+        val safeW = widthPx.coerceIn(260, 1024)
+        val safeH = heightPx.coerceIn(180, 1024)
+        val bmp = Bitmap.createBitmap(safeW, safeH, Bitmap.Config.ARGB_8888)
         val canvas = Canvas(bmp)
-        val w = widthPx.toFloat()
-        val h = heightPx.toFloat()
-        val corner = 52f
-        val rect = RectF(2f, 2f, w - 2f, h - 2f)
+        val w = safeW.toFloat()
+        val h = safeH.toFloat()
+        val inset = 2.5f
+        val maxCorner = (minOf(w, h) * 0.22f).coerceAtLeast(24f)
+        val corner = cornerRadiusPx.coerceIn(24f, maxCorner)
+        val rect = RectF(inset, inset, w - inset, h - inset)
 
         val alphaScale = if (isDark) {
-            (0.42f + opacity * 1.15f).coerceIn(0.45f, 0.92f)
+            (0.84f + opacity * 0.28f).coerceIn(0.84f, 0.97f)
         } else {
-            (0.68f + opacity * 0.65f).coerceIn(0.72f, 0.95f)
+            (0.76f + opacity * 0.45f).coerceIn(0.78f, 0.96f)
         }
         val aTop = (255 * alphaScale).toInt()
-        val aBot = (255 * (alphaScale * 0.88f)).toInt()
+        val aBot = (255 * (alphaScale * 0.96f)).toInt()
 
         val (cTop, cBot, cAccent) = if (dynamicWeather && condition != null) {
             if (isDark) {
-                when (condition) {
-                    WeatherConditionType.CLEAR_DAY -> Triple(
-                        Color.argb(aTop, 232, 198, 152),
-                        Color.argb(aBot, 54, 68, 82),
-                        Color.argb(95, 255, 216, 115)
+                when {
+                    condition == WeatherConditionType.THUNDERSTORM -> Triple(
+                        Color.argb(aTop, 14, 15, 28),
+                        Color.argb(aBot, 6, 7, 14),
+                        Color.argb(85, 130, 148, 255)
                     )
-                    WeatherConditionType.CLEAR_NIGHT -> Triple(
-                        Color.argb(aTop, 36, 56, 92),
-                        Color.argb(aBot, 14, 22, 38),
-                        Color.argb(85, 181, 212, 255)
+                    condition == WeatherConditionType.RAIN || condition == WeatherConditionType.DRIZZLE -> Triple(
+                        Color.argb(aTop, 11, 20, 32),
+                        Color.argb(aBot, 5, 9, 16),
+                        Color.argb(88, 90, 178, 248)
                     )
-                    WeatherConditionType.RAIN, WeatherConditionType.DRIZZLE -> Triple(
-                        Color.argb(aTop, 96, 138, 170),
-                        Color.argb(aBot, 22, 42, 62),
-                        Color.argb(95, 100, 181, 246)
+                    condition == WeatherConditionType.SNOW -> Triple(
+                        Color.argb(aTop, 18, 26, 36),
+                        Color.argb(aBot, 8, 12, 18),
+                        Color.argb(88, 208, 232, 255)
                     )
-                    WeatherConditionType.THUNDERSTORM -> Triple(
-                        Color.argb(aTop, 82, 72, 128),
-                        Color.argb(aBot, 20, 20, 44),
-                        Color.argb(110, 140, 158, 255)
+                    isWindy -> Triple(
+                        Color.argb(aTop, 12, 22, 30),
+                        Color.argb(aBot, 5, 10, 15),
+                        Color.argb(85, 110, 214, 240)
                     )
-                    WeatherConditionType.SNOW -> Triple(
-                        Color.argb(aTop, 195, 218, 238),
-                        Color.argb(aBot, 60, 82, 104),
-                        Color.argb(110, 240, 248, 255)
+                    condition == WeatherConditionType.CLEAR_DAY -> Triple(
+                        Color.argb(aTop, 22, 20, 18),
+                        Color.argb(aBot, 7, 9, 13),
+                        Color.argb(80, 247, 185, 64)
+                    )
+                    condition == WeatherConditionType.CLEAR_NIGHT -> Triple(
+                        Color.argb(aTop, 10, 15, 26),
+                        Color.argb(aBot, 4, 6, 11),
+                        Color.argb(75, 154, 194, 255)
                     )
                     else -> Triple(
-                        Color.argb(aTop, 214, 204, 194),
-                        Color.argb(aBot, 38, 52, 66),
-                        Color.argb(85, 255, 236, 196)
+                        Color.argb(aTop, 15, 20, 28),
+                        Color.argb(aBot, 6, 8, 13),
+                        Color.argb(70, 180, 212, 242)
                     )
                 }
             } else {
-                when (condition) {
-                    WeatherConditionType.CLEAR_DAY -> Triple(
-                        Color.argb(aTop, 255, 249, 238),
-                        Color.argb(aBot, 246, 224, 192),
-                        Color.argb(110, 247, 185, 64)
+                when {
+                    condition == WeatherConditionType.CLEAR_DAY -> Triple(
+                        Color.argb(aTop, 255, 250, 240),
+                        Color.argb(aBot, 245, 228, 200),
+                        Color.argb(95, 247, 185, 64)
                     )
-                    WeatherConditionType.RAIN, WeatherConditionType.DRIZZLE -> Triple(
-                        Color.argb(aTop, 234, 245, 254),
-                        Color.argb(aBot, 192, 218, 240),
-                        Color.argb(90, 29, 116, 197)
+                    condition == WeatherConditionType.RAIN || condition == WeatherConditionType.DRIZZLE -> Triple(
+                        Color.argb(aTop, 234, 244, 254),
+                        Color.argb(aBot, 198, 220, 242),
+                        Color.argb(85, 29, 116, 197)
                     )
-                    WeatherConditionType.THUNDERSTORM -> Triple(
-                        Color.argb(aTop, 236, 232, 248),
-                        Color.argb(aBot, 202, 195, 234),
-                        Color.argb(95, 93, 77, 196)
+                    condition == WeatherConditionType.THUNDERSTORM -> Triple(
+                        Color.argb(aTop, 236, 233, 248),
+                        Color.argb(aBot, 204, 198, 236),
+                        Color.argb(88, 93, 77, 196)
+                    )
+                    isWindy -> Triple(
+                        Color.argb(aTop, 238, 248, 254),
+                        Color.argb(aBot, 206, 228, 242),
+                        Color.argb(88, 56, 158, 210)
                     )
                     else -> Triple(
                         Color.argb(aTop, 252, 253, 255),
-                        Color.argb(aBot, 218, 230, 242),
-                        Color.argb(115, 255, 255, 255)
+                        Color.argb(aBot, 222, 233, 244),
+                        Color.argb(110, 255, 255, 255)
                     )
                 }
             }
@@ -103,31 +119,31 @@ object WidgetArtRenderer {
             if (isDark) {
                 when (tint) {
                     GlassTintPreset.LIQUID_CRYSTAL -> Triple(
-                        Color.argb(aTop, 196, 218, 236),
-                        Color.argb(aBot, 34, 52, 70),
-                        Color.argb(95, 226, 241, 255)
+                        Color.argb(aTop, 14, 20, 28),
+                        Color.argb(aBot, 5, 8, 12),
+                        Color.argb(72, 160, 210, 255)
                     )
                     GlassTintPreset.WARM_DAWN -> Triple(
-                        Color.argb(aTop, 226, 212, 198),
-                        Color.argb(aBot, 40, 52, 62),
-                        Color.argb(90, 255, 226, 175)
+                        Color.argb(aTop, 20, 18, 17),
+                        Color.argb(aBot, 7, 8, 11),
+                        Color.argb(74, 247, 185, 64)
                     )
                     GlassTintPreset.DEEP_SLATE -> Triple(
-                        Color.argb(aTop, 36, 54, 70),
-                        Color.argb(aBot, 14, 22, 30),
-                        Color.argb(80, 100, 181, 246)
+                        Color.argb(aTop, 10, 14, 21),
+                        Color.argb(aBot, 4, 6, 9),
+                        Color.argb(68, 100, 181, 246)
                     )
                     GlassTintPreset.CRISP_MIST -> Triple(
-                        Color.argb(aTop, 190, 214, 234),
-                        Color.argb(aBot, 36, 54, 72),
-                        Color.argb(95, 226, 241, 255)
+                        Color.argb(aTop, 15, 21, 28),
+                        Color.argb(aBot, 6, 9, 13),
+                        Color.argb(72, 190, 222, 248)
                     )
                 }
             } else {
                 Triple(
                     Color.argb(aTop, 252, 253, 255),
-                    Color.argb(aBot, 218, 232, 244),
-                    Color.argb(130, 255, 255, 255)
+                    Color.argb(aBot, 220, 233, 245),
+                    Color.argb(120, 255, 255, 255)
                 )
             }
         }
@@ -138,15 +154,15 @@ object WidgetArtRenderer {
 
         // Base liquid frosted gradient
         val bgPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            shader = LinearGradient(0f, 0f, w * 0.25f, h, cTop, cBot, Shader.TileMode.CLAMP)
+            shader = LinearGradient(0f, 0f, w * 0.22f, h, cTop, cBot, Shader.TileMode.CLAMP)
         }
         canvas.drawRect(rect, bgPaint)
 
-        // Diagonal liquid caustic specular highlight
+        // Subtle diagonal liquid specular sheen (restrained in dark mode so obsidian stays pitch-dark)
         val causticPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
             shader = RadialGradient(
-                w * 0.20f, h * 0.12f, w * 0.65f,
-                intArrayOf(Color.argb(if (isDark) 62 else 130, 255, 255, 255), Color.TRANSPARENT),
+                w * 0.18f, h * 0.10f, w * 0.58f,
+                intArrayOf(Color.argb(if (isDark) 26 else 120, 255, 255, 255), Color.TRANSPARENT),
                 null,
                 Shader.TileMode.CLAMP
             )
@@ -164,37 +180,61 @@ object WidgetArtRenderer {
         }
         canvas.drawRect(rect, accentPaint)
 
-        // Weather-specific ambient texture inside the glass
+        // Weather-specific ambient texture inside the glass (Wind, Rain, Snow, Night)
         if (dynamicWeather && condition != null) {
+            if (isWindy) {
+                val windP = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                    style = Paint.Style.STROKE
+                    color = if (isDark) Color.argb(78, 165, 224, 255) else Color.argb(72, 29, 116, 197)
+                    strokeWidth = 3.2f
+                    strokeCap = Paint.Cap.ROUND
+                }
+                for (i in 0..5) {
+                    val yBase = h * (0.14f + i * 0.15f)
+                    val xStart = w * (0.04f + (i % 3) * 0.12f)
+                    val span = w * (0.36f + (i % 2) * 0.14f)
+                    val wave = Path().apply {
+                        moveTo(xStart, yBase)
+                        cubicTo(
+                            xStart + span * 0.35f, yBase - 14f,
+                            xStart + span * 0.65f, yBase + 14f,
+                            xStart + span, yBase - 4f
+                        )
+                    }
+                    canvas.drawPath(wave, windP)
+                }
+            }
             when (condition) {
                 WeatherConditionType.RAIN, WeatherConditionType.DRIZZLE, WeatherConditionType.SHOWERS_SUN, WeatherConditionType.THUNDERSTORM -> {
                     val streakP = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-                        color = if (isDark) Color.argb(60, 160, 215, 255) else Color.argb(55, 29, 116, 197)
+                        color = if (isDark) Color.argb(85, 130, 204, 255) else Color.argb(65, 29, 116, 197)
                         strokeWidth = 3f
                         strokeCap = Paint.Cap.ROUND
                     }
-                    for (i in 0..14) {
+                    for (i in 0..18) {
                         val sx = w * (((i * 73 + 17) % 95) / 100f + 0.02f)
                         val sy = h * (((i * 41 + 11) % 85) / 100f)
-                        canvas.drawLine(sx, sy, sx - 14f, sy + 42f, streakP)
+                        canvas.drawLine(sx, sy, sx - 16f, sy + 44f, streakP)
                     }
                 }
                 WeatherConditionType.SNOW -> {
-                    val flakeP = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.argb(135, 255, 255, 255) }
-                    for (i in 0..16) {
+                    val flakeP = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                        color = if (isDark) Color.argb(150, 240, 248, 255) else Color.argb(170, 255, 255, 255)
+                    }
+                    for (i in 0..20) {
                         val sx = w * (((i * 61 + 13) % 94) / 100f + 0.03f)
                         val sy = h * (((i * 37 + 19) % 90) / 100f + 0.04f)
-                        canvas.drawCircle(sx, sy, 3.5f + (i % 3) * 1.5f, flakeP)
+                        canvas.drawCircle(sx, sy, 3.2f + (i % 3) * 1.5f, flakeP)
                     }
                 }
                 WeatherConditionType.CLEAR_NIGHT, WeatherConditionType.PARTLY_CLOUDY_NIGHT -> {
                     val starP = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-                        color = if (isDark) Color.argb(145, 255, 255, 255) else Color.argb(110, 62, 104, 184)
+                        color = if (isDark) Color.argb(160, 255, 255, 255) else Color.argb(110, 62, 104, 184)
                     }
-                    for (i in 0..14) {
+                    for (i in 0..16) {
                         val sx = w * (((i * 83 + 9) % 94) / 100f + 0.03f)
                         val sy = h * (((i * 29 + 11) % 68) / 100f + 0.04f)
-                        canvas.drawCircle(sx, sy, 2.2f + (i % 2) * 1.4f, starP)
+                        canvas.drawCircle(sx, sy, 2.0f + (i % 2) * 1.4f, starP)
                     }
                 }
                 else -> Unit
@@ -203,15 +243,15 @@ object WidgetArtRenderer {
 
         canvas.restore()
 
-        // Prismatic luminous glass border stroke
+        // Smooth circular prismatic glass border stroke (no sharp turns!)
         val rimPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
             style = Paint.Style.STROKE
-            strokeWidth = 3.2f
+            strokeWidth = 3.0f
             shader = LinearGradient(
                 0f, 0f, w, h,
                 intArrayOf(
-                    Color.argb(if (isDark) 190 else 245, 255, 255, 255),
-                    Color.argb(if (isDark) 55 else 115, 255, 255, 255),
+                    Color.argb(if (isDark) 115 else 245, 255, 255, 255),
+                    Color.argb(if (isDark) 36 else 115, 255, 255, 255),
                     cAccent
                 ),
                 null,

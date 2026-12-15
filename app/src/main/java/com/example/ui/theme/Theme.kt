@@ -13,23 +13,23 @@ import com.example.model.AppThemeMode
 
 private val AetherDarkColorScheme = darkColorScheme(
     primary = SolarAmber,
-    onPrimary = TwilightDeep,
-    primaryContainer = Color(0xFF3E3524),
+    onPrimary = ObsidianBlack,
+    primaryContainer = Color(0xFF2B2314),
     onPrimaryContainer = SolarGoldGlow,
     secondary = SkyRainBlue,
-    onSecondary = TwilightDeep,
-    secondaryContainer = Color(0xFF1E3242),
+    onSecondary = ObsidianBlack,
+    secondaryContainer = Color(0xFF102030),
     onSecondaryContainer = FrostIce,
-    tertiary = AqiGood,
-    onTertiary = TwilightDeep,
-    background = TwilightDeep,
+    tertiary = StatusOkGreen,
+    onTertiary = ObsidianBlack,
+    background = ObsidianBlack,
     onBackground = IvoryPrimary,
-    surface = TwilightSlate,
+    surface = ObsidianSurface,
     onSurface = IvoryPrimary,
-    surfaceVariant = Color(0xFF28353F),
+    surfaceVariant = ObsidianCard,
     onSurfaceVariant = MistSecondary,
-    outline = Color(0x4DFFFFFF),
-    outlineVariant = Color(0x26FFFFFF)
+    outline = Color(0x3DFFFFFF),
+    outlineVariant = Color(0x22FFFFFF)
 )
 
 private val AetherLightColorScheme = lightColorScheme(
@@ -44,12 +44,12 @@ private val AetherLightColorScheme = lightColorScheme(
     tertiary = Color(0xFF0F9D6E),
     onTertiary = Color(0xFFFFFFFF),
     background = Color(0xFFEAF1F7),
-    onBackground = Color(0xFF16222E),
+    onBackground = Color(0xFF111C27),
     surface = Color(0xFFF6F9FC),
-    onSurface = Color(0xFF16222E),
+    onSurface = Color(0xFF111C27),
     surfaceVariant = Color(0xFFE1EAF2),
-    onSurfaceVariant = Color(0xFF425464),
-    outline = Color(0x70FFFFFF),
+    onSurfaceVariant = Color(0xFF3A4D5E),
+    outline = Color(0x88FFFFFF),
     outlineVariant = Color(0x4516222E)
 )
 
@@ -69,34 +69,36 @@ data class LiquidThemeTokens(
     val navBarBorder: Color
 )
 
+// True Deep Obsidian Dark Liquid Glass — crisp white text on smoked near-black surfaces
 val DarkLiquidTokens = LiquidThemeTokens(
     isDark = true,
-    primaryText = IvoryPrimary,
-    secondaryText = MistSecondary,
-    mutedText = MistMuted,
-    pillBackground = Color(0x6E1B2630),
-    pillBorder = Color(0x4AFFFFFF),
-    locationPillBg = WarmLocationPillBg,
-    locationPillText = WarmLocationPillText,
-    locationPillSubtext = WarmLocationPillSubtext,
+    primaryText = Color(0xFFFFFFFF),
+    secondaryText = Color(0xFFD0DBE8),
+    mutedText = Color(0xFF93A3B5),
+    pillBackground = Color(0xCC0D121A),
+    pillBorder = Color(0x3DFFFFFF),
+    locationPillBg = Color(0xE6141C28),
+    locationPillText = Color(0xFFFFFFFF),
+    locationPillSubtext = Color(0xFFB3C0CE),
     accentHighlight = SolarGoldGlow,
-    navBarContainer = Color(0xB818232C),
-    navBarBorder = Color(0x36FFFFFF)
+    navBarContainer = Color(0xF0090D13),
+    navBarBorder = Color(0x33FFFFFF)
 )
 
+// Crisp Airy Light Liquid Glass — dark charcoal text on translucent pearlescent glass
 val LightLiquidTokens = LiquidThemeTokens(
     isDark = false,
-    primaryText = Color(0xFF13202C),
-    secondaryText = Color(0xFF33485C),
-    mutedText = Color(0xFF566B7F),
-    pillBackground = Color(0x8CF5F9FD),
-    pillBorder = Color(0xCCFFFFFF),
-    locationPillBg = Color(0xDCFFFFFF),
-    locationPillText = Color(0xFF13202C),
+    primaryText = Color(0xFF101C28),
+    secondaryText = Color(0xFF31465A),
+    mutedText = Color(0xFF53687C),
+    pillBackground = Color(0x9EF5F9FD),
+    pillBorder = Color(0xDDFFFFFF),
+    locationPillBg = Color(0xE6FFFFFF),
+    locationPillText = Color(0xFF101C28),
     locationPillSubtext = Color(0xFF475C6E),
     accentHighlight = Color(0xFFD87E04),
-    navBarContainer = Color(0xD8F2F7FB),
-    navBarBorder = Color(0xE0FFFFFF)
+    navBarContainer = Color(0xE6F2F7FB),
+    navBarBorder = Color(0xE6FFFFFF)
 )
 
 val LocalLiquidTokens = staticCompositionLocalOf { DarkLiquidTokens }

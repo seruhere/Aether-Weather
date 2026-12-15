@@ -38,7 +38,11 @@ data class HourlyWeatherDto(
     val time: List<String>?,
     @Json(name = "temperature_2m") val temperature2m: List<Double?>?,
     @Json(name = "precipitation_probability") val precipitationProbability: List<Int?>?,
+    val precipitation: List<Double?>?,
     @Json(name = "weather_code") val weatherCode: List<Int?>?,
+    @Json(name = "wind_speed_10m") val windSpeed10m: List<Double?>?,
+    @Json(name = "wind_direction_10m") val windDirection10m: List<Int?>?,
+    @Json(name = "relative_humidity_2m") val relativeHumidity2m: List<Int?>?,
     @Json(name = "uv_index") val uvIndex: List<Double?>?,
     val visibility: List<Double?>?,
     @Json(name = "is_day") val isDay: List<Int?>?
@@ -102,13 +106,13 @@ interface OpenMeteoForecastService {
         @Query("latitude") latitude: Double,
         @Query("longitude") longitude: Double,
         @Query("current") current: String = "temperature_2m,relative_humidity_2m,apparent_temperature,is_day,precipitation,weather_code,wind_speed_10m,wind_direction_10m,surface_pressure",
-        @Query("hourly") hourly: String = "temperature_2m,precipitation_probability,weather_code,visibility,is_day",
+        @Query("hourly") hourly: String = "temperature_2m,precipitation_probability,precipitation,weather_code,wind_speed_10m,wind_direction_10m,relative_humidity_2m,visibility,is_day",
         @Query("daily") daily: String = "weather_code,temperature_2m_max,temperature_2m_min,sunrise,sunset,uv_index_max,precipitation_probability_max,wind_speed_10m_max",
         @Query("temperature_unit") temperatureUnit: String = "fahrenheit",
         @Query("wind_speed_unit") windSpeedUnit: String = "mph",
-        @Query("precipitation_unit") precipitationUnit: String = "inch",
+        @Query("precipitation_unit") precipitationUnit: String = "mm",
         @Query("timezone") timezone: String = "auto",
-        @Query("forecast_days") forecastDays: Int = 7,
+        @Query("forecast_days") forecastDays: Int = 10,
         @Query("models") models: String? = null
     ): ForecastResponseDto
 }

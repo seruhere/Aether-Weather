@@ -29,11 +29,11 @@ import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.LocationCity
+import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material.icons.outlined.WbSunny
-import androidx.compose.material.icons.outlined.Widgets
 import androidx.compose.material.icons.rounded.LocationCity
+import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material.icons.rounded.WbSunny
-import androidx.compose.material.icons.rounded.Widgets
 import androidx.compose.material3.Icon
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
@@ -88,7 +88,7 @@ enum class AppDestination(
 ) {
     WEATHER("weather", R.string.nav_weather, Icons.Rounded.WbSunny, Icons.Outlined.WbSunny),
     CITIES("cities", R.string.nav_cities, Icons.Rounded.LocationCity, Icons.Outlined.LocationCity),
-    STUDIO("studio", R.string.nav_studio, Icons.Rounded.Widgets, Icons.Outlined.Widgets)
+    STUDIO("studio", R.string.nav_studio, Icons.Rounded.Settings, Icons.Outlined.Settings)
 }
 
 class MainActivity : ComponentActivity() {
@@ -232,7 +232,8 @@ fun AetherWeatherApp(
         condition = uiState.snapshot?.conditionType,
         tint = uiState.preferences.glassTint,
         isDark = tokens.isDark,
-        dynamicEnabled = uiState.preferences.dynamicWeatherAppearance
+        dynamicEnabled = uiState.preferences.dynamicWeatherAppearance,
+        isWindy = uiState.snapshot?.isWindy ?: false
     )
     val scrimTop by animateColorAsState(targetAtmo.screenScrimTop, tween(700), label = "scrim_top")
     val scrimMid by animateColorAsState(targetAtmo.screenScrimMid, tween(700), label = "scrim_mid")
@@ -396,6 +397,7 @@ private fun DestinationContent(
             onCycleThemeClick = { viewModel.cycleThemeMode() },
             onRequestGpsClick = onRequestGpsClick,
             onRefreshClick = { viewModel.refreshCurrentCity() },
+            onOpenSettingsClick = { onNavigate(AppDestination.STUDIO) },
             modifier = modifier
         )
 
@@ -411,6 +413,7 @@ private fun DestinationContent(
                 onNavigate(AppDestination.WEATHER)
             },
             onSetWidgetPrimary = { viewModel.setWidgetPrimaryCity(it) },
+            onToggleSaveCity = { viewModel.toggleSaveCity(it) },
             onDeleteCity = { viewModel.deleteCity(it) },
             onRequestGpsClick = onRequestGpsClick,
             modifier = modifier
