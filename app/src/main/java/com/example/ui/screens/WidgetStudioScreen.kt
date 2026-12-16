@@ -26,16 +26,21 @@ import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.AccessTime
 import androidx.compose.material.icons.rounded.AddToHomeScreen
 import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.BrightnessAuto
 import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.DarkMode
 import androidx.compose.material.icons.rounded.LightMode
+import androidx.compose.material.icons.rounded.NotificationsActive
+import androidx.compose.material.icons.rounded.NotificationsOff
 import androidx.compose.material.icons.rounded.Public
 import androidx.compose.material.icons.rounded.Schedule
 import androidx.compose.material.icons.rounded.Tune
 import androidx.compose.material.icons.rounded.Widgets
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Slider
@@ -43,6 +48,9 @@ import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.TimePicker
+import androidx.compose.material3.rememberTimePickerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -54,6 +62,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.example.R
 import com.example.model.AppThemeMode
@@ -61,6 +70,7 @@ import com.example.model.GlassTintPreset
 import com.example.model.UnitDisplayMode
 import com.example.model.WeatherModelOption
 import com.example.model.WidgetRefreshInterval
+import com.example.notifications.WeatherNotificationHelper
 import com.example.ui.WeatherUiState
 import com.example.ui.components.CompactSquareWidgetPreviewCard
 import com.example.ui.components.FrostedWeatherWidgetCard
@@ -97,9 +107,23 @@ private val PREVIEW_SCENARIOS = listOf(
     WeatherPreviewScenario("Night", 0, false, 0, windMph = 5.0)
 )
 
+private val DAILY_NOTIFY_PRESET_TIMES = listOf(
+    6 to 0,
+    7 to 0,
+    8 to 0,
+    9 to 0,
+    18 to 0
+)
+
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun WidgetStudioScreen(
     uiState: WeatherUiState,
+    hasNotificationPermission: Boolean,
+    onRequestNotificationPermission: () -> Unit,
+    onToggleExtremeAlerts: (Boolean) -> Unit,
+    onToggleDailyNotification: (Boolean) -> Unit,
+    onSelectDailyNotificationTime: (Int, Int) -> Unit,
     onClockClick: () -> Unit,
     onDateClick: () -> Unit,
     onWeatherClick: () -> Unit,
@@ -122,6 +146,7 @@ fun WidgetStudioScreen(
     val tokens = LocalLiquidTokens.current
     var previewScenario by remember { mutableStateOf(PREVIEW_SCENARIOS.first()) }
     var selectedWidgetStyle by remember { mutableStateOf(WidgetPreviewStyle.FULL) }
+    var showTimePickerDialog by remember { mutableStateOf(false) }
 
     val previewSnapshot = remember(uiState.snapshot, previewScenario) {
         val base = uiState.snapshot ?: return@remember null
@@ -397,6 +422,300 @@ fun WidgetStudioScreen(
                                                 ),
                                                 color = if (selected) tokens.accentHighlight else tokens.primaryText,
                                                 maxLines = 1
+                                            )
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+
+            // Extreme Weather Alerts & Scheduled Daily Briefing Notifications
+            item(key = "notifications_section") {
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .frostedGlassSurface(
+                            cornerRadius = 24.dp,
+                            opacity = prefs.glassOpacity,
+                            tint = prefs.glassTint,
+                            condition = activeCondition,
+                            isWindy = activeIsWindy,
+                            dynamicWeatherAppearance = prefs.dynamicWeatherAppearance
+                        )
+                        .padding(16.dp)
+                        .testTag("notifications_section"),
+                    verticalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.NotificationsActive,
+                            contentDescription = null,
+                            tint = tokens.accentHighlight,
+                            modifier = Modifier.size(18.dp)
+                        )
+                        Text(
+                            text = stringResource(R.string.studio_notifications_section),
+                            style = MaterialTheme.typography.titleMedium,
+                            color = tokens.primaryText
+                        )
+                    }
+
+                    if (!hasNotificationPermission) {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .liquidClickable(cornerRadius = 16.dp, onClick = onRequestNotificationPermission)
+                                .background(SolarAmber.copy(alpha = 0.18f))
+                                .border(1.dp, SolarAmber.copy(alpha = 0.7f), RoundedCornerShape(16.dp))
+                                .heightIn(min = 48.dp)
+                                .padding(horizontal = 14.dp, vertical = 10.dp)
+                                .testTag("notification_permission_banner"),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(10.dp)
+                        ) {
+                            Icon(
+                                imageVector = Icons.Rounded.NotificationsOff,
+                                contentDescription = null,
+                                tint = SolarAmber,
+                                modifier = Modifier.size(20.dp)
+                            )
+                            Text(
+                                text = stringResource(R.string.studio_notification_permission_needed),
+                                style = MaterialTheme.typography.labelLarge,
+                                color = tokens.primaryText
+                            )
+                        }
+                    }
+
+                    // Extreme Weather Alerts Toggle
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(16.dp))
+                            .background(tokens.pillBackground)
+                            .border(0.7.dp, tokens.pillBorder, RoundedCornerShape(16.dp))
+                            .padding(horizontal = 14.dp, vertical = 10.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween
+                    ) {
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = stringResource(R.string.studio_extreme_alerts_title),
+                                style = MaterialTheme.typography.titleSmall,
+                                color = tokens.primaryText
+                            )
+                            Text(
+                                text = stringResource(R.string.studio_extreme_alerts_desc),
+                                style = MaterialTheme.typography.labelSmall,
+                                color = tokens.secondaryText
+                            )
+                        }
+                        Spacer(modifier = Modifier.size(8.dp))
+                        Switch(
+                            checked = prefs.extremeAlertsEnabled,
+                            onCheckedChange = { enabled ->
+                                if (enabled && !hasNotificationPermission) {
+                                    onRequestNotificationPermission()
+                                }
+                                onToggleExtremeAlerts(enabled)
+                            },
+                            colors = SwitchDefaults.colors(
+                                checkedThumbColor = TwilightDeep,
+                                checkedTrackColor = tokens.accentHighlight
+                            ),
+                            modifier = Modifier.testTag("extreme_alerts_switch")
+                        )
+                    }
+
+                    // Scheduled Daily Briefing Header + Current Schedule Pill
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween
+                    ) {
+                        Text(
+                            text = stringResource(R.string.studio_daily_notify_title),
+                            style = MaterialTheme.typography.titleSmall,
+                            color = tokens.primaryText
+                        )
+                        val scheduleSummary = if (prefs.dailyNotificationEnabled) {
+                            "Daily at ${
+                                WeatherNotificationHelper.formatTimeLabel(
+                                    prefs.dailyNotificationHour,
+                                    prefs.dailyNotificationMinute,
+                                    prefs.use24HourClock
+                                )
+                            }"
+                        } else {
+                            "Off"
+                        }
+                        Text(
+                            text = scheduleSummary,
+                            style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.SemiBold),
+                            color = if (prefs.dailyNotificationEnabled) tokens.accentHighlight else tokens.mutedText
+                        )
+                    }
+
+                    // Off option ("Don't notify")
+                    val isOffSelected = !prefs.dailyNotificationEnabled
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .liquidClickable(cornerRadius = 14.dp) {
+                                onToggleDailyNotification(false)
+                            }
+                            .background(
+                                if (isOffSelected) tokens.accentHighlight.copy(alpha = 0.22f)
+                                else tokens.pillBackground
+                            )
+                            .border(
+                                width = if (isOffSelected) 1.2.dp else 0.7.dp,
+                                color = if (isOffSelected) tokens.accentHighlight else tokens.pillBorder,
+                                shape = RoundedCornerShape(14.dp)
+                            )
+                            .heightIn(min = 48.dp)
+                            .padding(horizontal = 14.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween
+                    ) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            Icon(
+                                imageVector = Icons.Rounded.NotificationsOff,
+                                contentDescription = null,
+                                tint = if (isOffSelected) tokens.accentHighlight else tokens.secondaryText,
+                                modifier = Modifier.size(18.dp)
+                            )
+                            Text(
+                                text = stringResource(R.string.studio_daily_notify_off),
+                                style = MaterialTheme.typography.labelLarge.copy(
+                                    fontWeight = if (isOffSelected) FontWeight.Bold else FontWeight.Medium
+                                ),
+                                color = if (isOffSelected) tokens.accentHighlight else tokens.primaryText
+                            )
+                        }
+                        if (isOffSelected) {
+                            Icon(
+                                imageVector = Icons.Rounded.CheckCircle,
+                                contentDescription = "Selected",
+                                tint = tokens.accentHighlight,
+                                modifier = Modifier.size(18.dp)
+                            )
+                        }
+                    }
+
+                    // Daily Time Presets (6 AM, 7 AM, 8 AM, 9 AM, 6 PM) + Custom Time Picker
+                    val timeChips: List<Pair<Int, Int>?> = DAILY_NOTIFY_PRESET_TIMES + listOf(null)
+                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        timeChips.chunked(3).forEach { rowItems ->
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                            ) {
+                                rowItems.forEach { slot ->
+                                    if (slot != null) {
+                                        val (h, m) = slot
+                                        val selected = prefs.dailyNotificationEnabled &&
+                                            prefs.dailyNotificationHour == h &&
+                                            prefs.dailyNotificationMinute == m
+                                        Box(
+                                            modifier = Modifier
+                                                .weight(1f)
+                                                .liquidClickable(cornerRadius = 14.dp) {
+                                                    if (!hasNotificationPermission) {
+                                                        onRequestNotificationPermission()
+                                                    }
+                                                    onSelectDailyNotificationTime(h, m)
+                                                }
+                                                .background(
+                                                    if (selected) tokens.accentHighlight.copy(alpha = 0.24f)
+                                                    else tokens.pillBackground
+                                                )
+                                                .border(
+                                                    width = if (selected) 1.2.dp else 0.7.dp,
+                                                    color = if (selected) tokens.accentHighlight else tokens.pillBorder,
+                                                    shape = RoundedCornerShape(14.dp)
+                                                )
+                                                .heightIn(min = 48.dp)
+                                                .padding(horizontal = 6.dp)
+                                                .testTag("daily_notify_${h}_${m}"),
+                                            contentAlignment = Alignment.Center
+                                        ) {
+                                            Text(
+                                                text = WeatherNotificationHelper.formatTimeLabel(
+                                                    hour = h,
+                                                    minute = m,
+                                                    use24Hour = prefs.use24HourClock
+                                                ),
+                                                style = MaterialTheme.typography.labelMedium.copy(
+                                                    fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium
+                                                ),
+                                                color = if (selected) tokens.accentHighlight else tokens.primaryText,
+                                                maxLines = 1,
+                                                overflow = TextOverflow.Ellipsis
+                                            )
+                                        }
+                                    } else {
+                                        val isCustomActive = prefs.dailyNotificationEnabled &&
+                                            DAILY_NOTIFY_PRESET_TIMES.none {
+                                                it.first == prefs.dailyNotificationHour &&
+                                                    it.second == prefs.dailyNotificationMinute
+                                            }
+                                        Row(
+                                            modifier = Modifier
+                                                .weight(1f)
+                                                .liquidClickable(cornerRadius = 14.dp) {
+                                                    if (!hasNotificationPermission) {
+                                                        onRequestNotificationPermission()
+                                                    }
+                                                    showTimePickerDialog = true
+                                                }
+                                                .background(
+                                                    if (isCustomActive) tokens.accentHighlight.copy(alpha = 0.24f)
+                                                    else tokens.pillBackground
+                                                )
+                                                .border(
+                                                    width = if (isCustomActive) 1.2.dp else 0.7.dp,
+                                                    color = if (isCustomActive) tokens.accentHighlight else tokens.pillBorder,
+                                                    shape = RoundedCornerShape(14.dp)
+                                                )
+                                                .heightIn(min = 48.dp)
+                                                .padding(horizontal = 6.dp)
+                                                .testTag("daily_notify_custom_button"),
+                                            verticalAlignment = Alignment.CenterVertically,
+                                            horizontalArrangement = Arrangement.Center
+                                        ) {
+                                            Icon(
+                                                imageVector = Icons.Rounded.AccessTime,
+                                                contentDescription = null,
+                                                tint = if (isCustomActive) tokens.accentHighlight else tokens.secondaryText,
+                                                modifier = Modifier.size(14.dp)
+                                            )
+                                            Spacer(modifier = Modifier.size(4.dp))
+                                            Text(
+                                                text = if (isCustomActive) {
+                                                    WeatherNotificationHelper.formatTimeLabel(
+                                                        prefs.dailyNotificationHour,
+                                                        prefs.dailyNotificationMinute,
+                                                        prefs.use24HourClock
+                                                    )
+                                                } else {
+                                                    stringResource(R.string.studio_daily_notify_custom)
+                                                },
+                                                style = MaterialTheme.typography.labelMedium.copy(
+                                                    fontWeight = if (isCustomActive) FontWeight.Bold else FontWeight.Medium
+                                                ),
+                                                color = if (isCustomActive) tokens.accentHighlight else tokens.primaryText,
+                                                maxLines = 1,
+                                                overflow = TextOverflow.Ellipsis
                                             )
                                         }
                                     }
@@ -838,5 +1157,37 @@ fun WidgetStudioScreen(
                 }
             }
         }
+    }
+
+    if (showTimePickerDialog) {
+        val pickerState = rememberTimePickerState(
+            initialHour = prefs.dailyNotificationHour,
+            initialMinute = prefs.dailyNotificationMinute,
+            is24Hour = prefs.use24HourClock
+        )
+        AlertDialog(
+            onDismissRequest = { showTimePickerDialog = false },
+            title = { Text(stringResource(R.string.studio_daily_notify_title)) },
+            text = { TimePicker(state = pickerState) },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        onSelectDailyNotificationTime(pickerState.hour, pickerState.minute)
+                        showTimePickerDialog = false
+                    },
+                    modifier = Modifier.heightIn(min = 48.dp)
+                ) {
+                    Text("Save Time")
+                }
+            },
+            dismissButton = {
+                TextButton(
+                    onClick = { showTimePickerDialog = false },
+                    modifier = Modifier.heightIn(min = 48.dp)
+                ) {
+                    Text("Cancel")
+                }
+            }
+        )
     }
 }

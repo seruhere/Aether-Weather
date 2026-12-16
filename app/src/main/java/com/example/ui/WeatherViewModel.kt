@@ -12,6 +12,7 @@ import com.example.model.WeatherModelOption
 import com.example.model.WeatherSnapshot
 import com.example.model.WidgetPreferences
 import com.example.model.WidgetRefreshInterval
+import com.example.notifications.WeatherNotificationHelper
 import com.example.widget.WeatherClockWidgetProvider
 import com.example.widget.WidgetRefreshScheduler
 import kotlinx.coroutines.Job
@@ -59,6 +60,13 @@ class WeatherViewModel(application: Application) : AndroidViewModel(application)
             val initialCity = repository.ensureDefaultCitySeeded()
             val prefs = repository.preferencesManager.getCurrentPreferences()
             WidgetRefreshScheduler.schedule(getApplication(), prefs.refreshInterval)
+            WeatherNotificationHelper.ensureChannels(getApplication())
+            WeatherNotificationHelper.scheduleDailyNotification(
+                context = getApplication(),
+                enabled = prefs.dailyNotificationEnabled,
+                hour = prefs.dailyNotificationHour,
+                minute = prefs.dailyNotificationMinute
+            )
             val cached = repository.getCachedSnapshot(initialCity.id)
             if (cached != null) {
                 _uiState.update { it.copy(snapshot = cached, isLoading = false) }
@@ -123,6 +131,12 @@ class WeatherViewModel(application: Application) : AndroidViewModel(application)
                     )
                 }
                 WeatherClockWidgetProvider.requestAllWidgetsUpdate(getApplication())
+                WeatherNotificationHelper.maybeNotifyExtremeWeather(
+                    context = getApplication(),
+                    snapshot = fresh,
+                    prefs = _uiState.value.preferences,
+                    prefsManager = repository.preferencesManager
+                )
             }.onFailure { err ->
                 val cached = repository.getCachedSnapshot(city.id)
                 _uiState.update {
@@ -196,8 +210,13 @@ class WeatherViewModel(application: Application) : AndroidViewModel(application)
 
     fun deleteCity(city: SavedCityEntity) {
         viewModelScope.launch {
-            repository.deleteCity(city.id)
+            val deleted = repository.deleteCity(city.id)
             WeatherClockWidgetProvider.requestAllWidgetsUpdate(getApplication())
+            if (deleted) {
+                _events.tryEmit("Removed ${city.name}")
+            } else {
+                _events.tryEmit("Keep at least one location — add another city first")
+            }
         }
     }
 
@@ -289,6 +308,70 @@ class WeatherViewModel(application: Application) : AndroidViewModel(application)
             WidgetRefreshScheduler.schedule(getApplication(), interval)
             WeatherClockWidgetProvider.requestAllWidgetsUpdate(getApplication())
             _events.tryEmit("Widget refresh schedule set to ${interval.label}")
+        }
+    }
+
+    fun setExtremeAlertsEnabled(enabled: Boolean) {
+        viewModelScope.launch {
+            repository.setExtremeAlertsEnabled(enabled)
+            if (enabled) {
+                val current = _uiState.value.snapshot
+                if (current != null) {
+                    WeatherNotificationHelper.maybeNotifyExtremeWeather(
+                        context = getApplication(),
+                        snapshot = current,
+                        prefs = _uiState.value.preferences.copy(extremeAlertsEnabled = true),
+                        prefsManager = repository.preferencesManager
+                    )
+                }
+            }
+            _events.tryEmit(
+                if (enabled) "Extreme weather alerts enabled"
+                else "Extreme weather alerts paused"
+            )
+        }
+    }
+
+    fun setDailyNotificationEnabled(enabled: Boolean) {
+        viewModelScope.launch {
+            repository.setDailyNotificationEnabled(enabled)
+            val prefs = _uiState.value.preferences
+            WeatherNotificationHelper.scheduleDailyNotification(
+                context = getApplication(),
+                enabled = enabled,
+                hour = prefs.dailyNotificationHour,
+                minute = prefs.dailyNotificationMinute
+            )
+            _events.tryEmit(
+                if (enabled) {
+                    val label = WeatherNotificationHelper.formatTimeLabel(
+                        prefs.dailyNotificationHour,
+                        prefs.dailyNotificationMinute,
+                        prefs.use24HourClock
+                    )
+                    "Daily weather notification set for $label"
+                } else {
+                    "Daily weather notifications turned off"
+                }
+            )
+        }
+    }
+
+    fun setDailyNotificationTime(hour: Int, minute: Int) {
+        viewModelScope.launch {
+            repository.setDailyNotificationTime(hour, minute)
+            WeatherNotificationHelper.scheduleDailyNotification(
+                context = getApplication(),
+                enabled = true,
+                hour = hour,
+                minute = minute
+            )
+            val label = WeatherNotificationHelper.formatTimeLabel(
+                hour = hour,
+                minute = minute,
+                use24Hour = _uiState.value.preferences.use24HourClock
+            )
+            _events.tryEmit("Daily weather notification set for $label")
         }
     }
 }

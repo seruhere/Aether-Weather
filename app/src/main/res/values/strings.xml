@@ -75,6 +75,19 @@
     <string name="studio_pin_full">Add Full Dashboard Widget</string>
     <string name="studio_pin_horizontal">Add Horizontal Date &amp; Weather Bar</string>
     <string name="studio_pin_compact">Add Small 2×2 Weather Widget</string>
+    <string name="studio_notifications_section">Alerts &amp; Daily Notifications</string>
+    <string name="studio_extreme_alerts_title">Extreme Weather Alerts</string>
+    <string name="studio_extreme_alerts_desc">Notify immediately for extreme heat, heavy rain, thunderstorms, cyclone gales, or freeze warnings</string>
+    <string name="studio_daily_notify_title">Daily Weather Briefing</string>
+    <string name="studio_daily_notify_off">Don\'t notify (Off)</string>
+    <string name="studio_daily_notify_custom">Custom Time</string>
+    <string name="studio_notification_permission_needed">Notification permission is off — tap to allow weather alerts</string>
+
+    <!-- Notification Channels -->
+    <string name="channel_extreme_name">Extreme Weather Alerts</string>
+    <string name="channel_extreme_desc">Urgent alerts for extreme heat, storms, cyclones, heavy rain, or hazardous air</string>
+    <string name="channel_daily_name">Daily Weather Briefing</string>
+    <string name="channel_daily_desc">Scheduled daily forecast summary at your chosen time</string>
 
     <!-- Messages -->
     <string name="msg_clock_unavailable">No Clock app found on this device</string>
@@ -82,6 +95,7 @@
     <string name="msg_widget_pin_requested">Follow the prompt to place Aether Weather on your home screen</string>
     <string name="msg_widget_pin_manual">Long-press your home screen → Widgets → Aether Weather</string>
     <string name="msg_location_denied">Location permission declined — showing saved city instead</string>
+    <string name="msg_notifications_denied">Notification permission declined — alerts won\'t appear until enabled</string>
     <string name="msg_offline_cache">Showing cached forecast — tap refresh when online</string>
     <string name="action_retry">Retry</string>
 </resources>

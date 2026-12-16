@@ -58,7 +58,7 @@ enum class UnitDisplayMode(val label: String, val subtitle: String) {
 
     companion object {
         fun fromName(name: String?): UnitDisplayMode =
-            entries.firstOrNull { it.name == name } ?: DUAL_F_C
+            entries.firstOrNull { it.name == name } ?: METRIC
     }
 }
 
@@ -119,14 +119,18 @@ enum class WidgetRefreshInterval(
 
 data class WidgetPreferences(
     val weatherModel: WeatherModelOption = WeatherModelOption.BEST_MATCH,
-    val unitMode: UnitDisplayMode = UnitDisplayMode.DUAL_F_C,
+    val unitMode: UnitDisplayMode = UnitDisplayMode.METRIC,
     val use24HourClock: Boolean = false,
     val glassOpacity: Float = 0.24f,
     val glassTint: GlassTintPreset = GlassTintPreset.LIQUID_CRYSTAL,
     val themeMode: AppThemeMode = AppThemeMode.DARK,
     val dynamicWeatherAppearance: Boolean = true,
     val activeCityId: Long = 1L,
-    val refreshInterval: WidgetRefreshInterval = WidgetRefreshInterval.MIN_30
+    val refreshInterval: WidgetRefreshInterval = WidgetRefreshInterval.MIN_30,
+    val extremeAlertsEnabled: Boolean = true,
+    val dailyNotificationEnabled: Boolean = true,
+    val dailyNotificationHour: Int = 8,
+    val dailyNotificationMinute: Int = 0
 )
 
 @JsonClass(generateAdapter = true)

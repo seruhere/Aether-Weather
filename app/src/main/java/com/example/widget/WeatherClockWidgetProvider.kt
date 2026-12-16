@@ -18,6 +18,7 @@ import com.example.model.AppThemeMode
 import com.example.model.WeatherFormatters
 import com.example.model.WeatherSnapshot
 import com.example.model.WidgetPreferences
+import com.example.notifications.WeatherNotificationHelper
 import com.example.util.DeviceIntentLauncher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -80,7 +81,7 @@ class WeatherClockWidgetProvider : AppWidgetProvider() {
     }
 
     companion object {
-        const val ACTION_WIDGET_REFRESH = "com.example.ACTION_WIDGET_REFRESH"
+        const val ACTION_WIDGET_REFRESH = "com.serma.aetherweather.ACTION_WIDGET_REFRESH"
 
         fun requestAllWidgetsUpdate(context: Context) {
             val appContext = context.applicationContext
@@ -104,6 +105,14 @@ class WeatherClockWidgetProvider : AppWidgetProvider() {
             val manager = AppWidgetManager.getInstance(context)
             val repo = WeatherRepository.getInstance(context)
             val (snapshot, prefs) = repo.fetchWidgetWeather(forceNetwork = forceNetwork)
+            if (forceNetwork && snapshot != null) {
+                WeatherNotificationHelper.maybeNotifyExtremeWeather(
+                    context = context,
+                    snapshot = snapshot,
+                    prefs = prefs,
+                    prefsManager = repo.preferencesManager
+                )
+            }
 
             val mainIds = manager.getAppWidgetIds(ComponentName(context, WeatherClockWidgetProvider::class.java))
             for (widgetId in mainIds) {
@@ -124,6 +133,14 @@ class WeatherClockWidgetProvider : AppWidgetProvider() {
         ) {
             val repo = WeatherRepository.getInstance(context)
             val (snapshot, prefs) = repo.fetchWidgetWeather(forceNetwork = forceNetwork)
+            if (forceNetwork && snapshot != null) {
+                WeatherNotificationHelper.maybeNotifyExtremeWeather(
+                    context = context,
+                    snapshot = snapshot,
+                    prefs = prefs,
+                    prefsManager = repo.preferencesManager
+                )
+            }
 
             for (widgetId in widgetIds) {
                 val options = manager.getAppWidgetOptions(widgetId)
@@ -242,9 +259,9 @@ class WeatherClockWidgetProvider : AppWidgetProvider() {
             }
 
             val primaryColor = if (isDark) Color.parseColor("#F3FAFF") else Color.parseColor("#082438")
-            val secondaryColor = if (isDark) Color.parseColor("#B2D5EB") else Color.parseColor("#2A5270")
-            val mutedColor = if (isDark) Color.parseColor("#88B8D6") else Color.parseColor("#47708F")
-            val accentColor = if (isDark) Color.parseColor("#FFD428") else Color.parseColor("#0B6399")
+            val secondaryColor = if (isDark) Color.parseColor("#B8D7EB") else Color.parseColor("#2A5270")
+            val mutedColor = if (isDark) Color.parseColor("#8FBDD9") else Color.parseColor("#47708F")
+            val accentColor = WidgetArtRenderer.tintAccentColor(prefs.glassTint, isDark)
 
             views.setTextColor(R.id.widget_city_name, primaryColor)
             views.setTextColor(R.id.widget_updated_label, mutedColor)

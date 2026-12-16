@@ -360,7 +360,6 @@ fun CitiesScreen(
                         uiState = uiState,
                         activeCondition = activeCondition,
                         activeIsWindy = activeIsWindy,
-                        canDelete = uiState.savedCities.size > 1,
                         onSelectCity = { onSelectCity(city) },
                         onSetWidgetPrimary = { onSetWidgetPrimary(city) },
                         onToggleSaveCity = { onToggleSaveCity(city) },
@@ -465,7 +464,6 @@ fun CitiesScreen(
                         uiState = uiState,
                         activeCondition = activeCondition,
                         activeIsWindy = activeIsWindy,
-                        canDelete = uiState.savedCities.size > 1,
                         onSelectCity = { onSelectCity(city) },
                         onSetWidgetPrimary = { onSetWidgetPrimary(city) },
                         onToggleSaveCity = { onToggleSaveCity(city) },
@@ -484,7 +482,6 @@ private fun CityWeatherRowCard(
     uiState: WeatherUiState,
     activeCondition: com.example.model.WeatherConditionType?,
     activeIsWindy: Boolean,
-    canDelete: Boolean,
     onSelectCity: () -> Unit,
     onSetWidgetPrimary: () -> Unit,
     onToggleSaveCity: () -> Unit,
@@ -563,6 +560,7 @@ private fun CityWeatherRowCard(
                 ) {
                     VolumetricWeatherArtwork(
                         condition = cached.conditionType,
+                        liveMotion = isSelected,
                         modifier = Modifier.size(34.dp)
                     )
                     Text(
@@ -583,56 +581,66 @@ private fun CityWeatherRowCard(
         Row(
             modifier = Modifier.fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.SpaceBetween
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            if (city.isWidgetPrimary) {
-                Row(
-                    modifier = Modifier
-                        .clip(RoundedCornerShape(10.dp))
-                        .background(tokens.accentHighlight.copy(alpha = 0.22f))
-                        .border(0.8.dp, tokens.accentHighlight.copy(alpha = 0.65f), RoundedCornerShape(10.dp))
-                        .padding(horizontal = 10.dp, vertical = 6.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(5.dp)
-                ) {
-                    Icon(
-                        imageVector = Icons.Rounded.Widgets,
-                        contentDescription = null,
-                        tint = tokens.accentHighlight,
-                        modifier = Modifier.size(14.dp)
-                    )
-                    Text(
-                        text = stringResource(R.string.cities_widget_badge),
-                        style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.SemiBold),
-                        color = tokens.accentHighlight
-                    )
-                }
-            } else {
-                Row(
-                    modifier = Modifier
-                        .liquidClickable(cornerRadius = 10.dp, onClick = onSetWidgetPrimary)
-                        .background(tokens.pillBackground)
-                        .border(0.8.dp, tokens.pillBorder, RoundedCornerShape(10.dp))
-                        .heightIn(min = 40.dp)
-                        .padding(horizontal = 12.dp, vertical = 6.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(5.dp)
-                ) {
-                    Icon(
-                        imageVector = Icons.Rounded.Widgets,
-                        contentDescription = null,
-                        tint = tokens.secondaryText,
-                        modifier = Modifier.size(14.dp)
-                    )
-                    Text(
-                        text = stringResource(R.string.cities_set_widget),
-                        style = MaterialTheme.typography.labelMedium,
-                        color = tokens.primaryText
-                    )
+            Box(
+                modifier = Modifier.weight(1f),
+                contentAlignment = Alignment.CenterStart
+            ) {
+                if (city.isWidgetPrimary) {
+                    Row(
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(12.dp))
+                            .background(tokens.accentHighlight.copy(alpha = 0.22f))
+                            .border(0.8.dp, tokens.accentHighlight.copy(alpha = 0.65f), RoundedCornerShape(12.dp))
+                            .heightIn(min = 48.dp)
+                            .padding(horizontal = 10.dp, vertical = 6.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(5.dp)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.Widgets,
+                            contentDescription = null,
+                            tint = tokens.accentHighlight,
+                            modifier = Modifier.size(14.dp)
+                        )
+                        Text(
+                            text = stringResource(R.string.cities_widget_badge),
+                            style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.SemiBold),
+                            color = tokens.accentHighlight,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
+                } else {
+                    Row(
+                        modifier = Modifier
+                            .liquidClickable(cornerRadius = 12.dp, onClick = onSetWidgetPrimary)
+                            .background(tokens.pillBackground)
+                            .border(0.8.dp, tokens.pillBorder, RoundedCornerShape(12.dp))
+                            .heightIn(min = 48.dp)
+                            .padding(horizontal = 10.dp, vertical = 6.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(5.dp)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.Widgets,
+                            contentDescription = null,
+                            tint = tokens.secondaryText,
+                            modifier = Modifier.size(14.dp)
+                        )
+                        Text(
+                            text = stringResource(R.string.cities_set_widget),
+                            style = MaterialTheme.typography.labelMedium,
+                            color = tokens.primaryText,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
                 }
             }
 
-            // Right-side Action Controls: Save alongside Delete
+            // Right-side Action Controls: Save alongside Delete (both always visible!)
             Row(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
@@ -649,7 +657,7 @@ private fun CityWeatherRowCard(
                             color = if (city.isSaved) tokens.accentHighlight else tokens.pillBorder,
                             shape = RoundedCornerShape(12.dp)
                         )
-                        .heightIn(min = 42.dp)
+                        .heightIn(min = 48.dp)
                         .padding(horizontal = 11.dp, vertical = 6.dp)
                         .testTag("${tagPrefix}_save_${city.id}"),
                     verticalAlignment = Alignment.CenterVertically,
@@ -665,29 +673,26 @@ private fun CityWeatherRowCard(
                         text = if (city.isSaved) stringResource(R.string.cities_saved_label)
                         else stringResource(R.string.cities_save_action),
                         style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.SemiBold),
-                        color = if (city.isSaved) tokens.accentHighlight else tokens.primaryText
+                        color = if (city.isSaved) tokens.accentHighlight else tokens.primaryText,
+                        maxLines = 1
                     )
                 }
 
-                if (canDelete) {
-                    Box(
-                        modifier = Modifier
-                            .size(44.dp)
-                            .liquidClickable(cornerRadius = 22.dp, onClick = onDeleteCity)
-                            .background(tokens.pillBackground)
-                            .border(0.8.dp, tokens.pillBorder, CircleShape)
-                            .testTag("${tagPrefix}_delete_${city.id}"),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Icon(
-                            imageVector = Icons.Rounded.DeleteOutline,
-                            contentDescription = "Delete ${city.name}",
-                            tint = StatusDangerRed.copy(alpha = 0.90f),
-                            modifier = Modifier.size(20.dp)
-                        )
-                    }
-                } else {
-                    Spacer(modifier = Modifier.height(1.dp))
+                Box(
+                    modifier = Modifier
+                        .size(48.dp)
+                        .liquidClickable(cornerRadius = 14.dp, onClick = onDeleteCity)
+                        .background(StatusDangerRed.copy(alpha = 0.14f))
+                        .border(0.9.dp, StatusDangerRed.copy(alpha = 0.45f), RoundedCornerShape(14.dp))
+                        .testTag("${tagPrefix}_delete_${city.id}"),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(
+                        imageVector = Icons.Rounded.DeleteOutline,
+                        contentDescription = "Delete ${city.name}",
+                        tint = StatusDangerRed,
+                        modifier = Modifier.size(20.dp)
+                    )
                 }
             }
         }

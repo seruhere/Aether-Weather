@@ -292,21 +292,27 @@ fun CompactSquareWidgetPreviewCard(
                     Spacer(modifier = Modifier.width(6.dp))
                     Box(
                         modifier = Modifier
-                            .size(34.dp)
-                            .liquidClickable(cornerRadius = 11.dp, onClick = onRefreshClick)
-                            .background(tokens.pillBackground, RoundedCornerShape(11.dp))
-                            .border(0.8.dp, tokens.pillBorder, RoundedCornerShape(11.dp))
+                            .size(48.dp)
+                            .liquidClickable(cornerRadius = 14.dp, onClick = onRefreshClick)
                             .semantics { contentDescription = cdRefresh },
                         contentAlignment = Alignment.Center
                     ) {
-                        Icon(
-                            imageVector = Icons.Rounded.Refresh,
-                            contentDescription = cdRefresh,
-                            tint = if (isRefreshing) tokens.accentHighlight else tokens.primaryText,
+                        Box(
                             modifier = Modifier
-                                .size(17.dp)
-                                .rotate(if (isRefreshing) spinAngle else 0f)
-                        )
+                                .size(34.dp)
+                                .background(tokens.pillBackground, RoundedCornerShape(11.dp))
+                                .border(0.8.dp, tokens.pillBorder, RoundedCornerShape(11.dp)),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Icon(
+                                imageVector = Icons.Rounded.Refresh,
+                                contentDescription = null,
+                                tint = if (isRefreshing) tokens.accentHighlight else tokens.primaryText,
+                                modifier = Modifier
+                                    .size(17.dp)
+                                    .rotate(if (isRefreshing) spinAngle else 0f)
+                            )
+                        }
                     }
                 }
 

@@ -6,6 +6,7 @@ import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.floatPreferencesKey
+import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
@@ -35,6 +36,12 @@ class PreferencesManager(private val context: Context) {
         val DYNAMIC_WEATHER_APPEARANCE = booleanPreferencesKey("dynamic_weather_appearance")
         val ACTIVE_CITY_ID = longPreferencesKey("active_city_id")
         val REFRESH_INTERVAL = stringPreferencesKey("refresh_interval")
+        val EXTREME_ALERTS_ENABLED = booleanPreferencesKey("extreme_alerts_enabled")
+        val DAILY_NOTIFICATION_ENABLED = booleanPreferencesKey("daily_notification_enabled")
+        val DAILY_NOTIFICATION_HOUR = intPreferencesKey("daily_notification_hour")
+        val DAILY_NOTIFICATION_MINUTE = intPreferencesKey("daily_notification_minute")
+        val LAST_EXTREME_ALERT_KEY = stringPreferencesKey("last_extreme_alert_key")
+        val LAST_EXTREME_ALERT_AT = longPreferencesKey("last_extreme_alert_at")
     }
 
     val preferencesFlow: Flow<WidgetPreferences> = context.weatherPreferencesDataStore.data.map { prefs ->
@@ -47,7 +54,11 @@ class PreferencesManager(private val context: Context) {
             themeMode = AppThemeMode.fromName(prefs[Keys.THEME_MODE]),
             dynamicWeatherAppearance = prefs[Keys.DYNAMIC_WEATHER_APPEARANCE] ?: true,
             activeCityId = prefs[Keys.ACTIVE_CITY_ID] ?: 1L,
-            refreshInterval = WidgetRefreshInterval.fromName(prefs[Keys.REFRESH_INTERVAL])
+            refreshInterval = WidgetRefreshInterval.fromName(prefs[Keys.REFRESH_INTERVAL]),
+            extremeAlertsEnabled = prefs[Keys.EXTREME_ALERTS_ENABLED] ?: true,
+            dailyNotificationEnabled = prefs[Keys.DAILY_NOTIFICATION_ENABLED] ?: true,
+            dailyNotificationHour = (prefs[Keys.DAILY_NOTIFICATION_HOUR] ?: 8).coerceIn(0, 23),
+            dailyNotificationMinute = (prefs[Keys.DAILY_NOTIFICATION_MINUTE] ?: 0).coerceIn(0, 59)
         )
     }
 
@@ -89,5 +100,33 @@ class PreferencesManager(private val context: Context) {
 
     suspend fun setRefreshInterval(interval: WidgetRefreshInterval) {
         context.weatherPreferencesDataStore.edit { it[Keys.REFRESH_INTERVAL] = interval.name }
+    }
+
+    suspend fun setExtremeAlertsEnabled(enabled: Boolean) {
+        context.weatherPreferencesDataStore.edit { it[Keys.EXTREME_ALERTS_ENABLED] = enabled }
+    }
+
+    suspend fun setDailyNotificationEnabled(enabled: Boolean) {
+        context.weatherPreferencesDataStore.edit { it[Keys.DAILY_NOTIFICATION_ENABLED] = enabled }
+    }
+
+    suspend fun setDailyNotificationTime(hour: Int, minute: Int) {
+        context.weatherPreferencesDataStore.edit {
+            it[Keys.DAILY_NOTIFICATION_HOUR] = hour.coerceIn(0, 23)
+            it[Keys.DAILY_NOTIFICATION_MINUTE] = minute.coerceIn(0, 59)
+            it[Keys.DAILY_NOTIFICATION_ENABLED] = true
+        }
+    }
+
+    suspend fun getLastExtremeAlert(): Pair<String?, Long> {
+        val prefs = context.weatherPreferencesDataStore.data.first()
+        return prefs[Keys.LAST_EXTREME_ALERT_KEY] to (prefs[Keys.LAST_EXTREME_ALERT_AT] ?: 0L)
+    }
+
+    suspend fun recordExtremeAlertSent(alertKey: String, timestampMillis: Long) {
+        context.weatherPreferencesDataStore.edit {
+            it[Keys.LAST_EXTREME_ALERT_KEY] = alertKey
+            it[Keys.LAST_EXTREME_ALERT_AT] = timestampMillis
+        }
     }
 }

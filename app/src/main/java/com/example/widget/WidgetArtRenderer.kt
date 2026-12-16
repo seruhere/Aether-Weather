@@ -40,112 +40,106 @@ object WidgetArtRenderer {
         val rect = RectF(inset, inset, w - inset, h - inset)
 
         val alphaScale = if (isDark) {
-            (0.86f + opacity * 0.25f).coerceIn(0.86f, 0.98f)
+            (0.88f + opacity * 0.24f).coerceIn(0.88f, 0.98f)
         } else {
-            (0.78f + opacity * 0.42f).coerceIn(0.80f, 0.96f)
+            (0.80f + opacity * 0.38f).coerceIn(0.82f, 0.96f)
         }
         val aTop = (255 * alphaScale).toInt()
-        val aBot = (255 * (alphaScale * 0.97f)).toInt()
+        val aBot = (255 * (alphaScale * 0.98f)).toInt()
+
+        fun blendColor(base: Int, mood: Int, weight: Float): Int {
+            val inv = 1f - weight
+            return Color.argb(
+                (Color.alpha(base) * inv + Color.alpha(mood) * weight).toInt(),
+                (Color.red(base) * inv + Color.red(mood) * weight).toInt(),
+                (Color.green(base) * inv + Color.green(mood) * weight).toInt(),
+                (Color.blue(base) * inv + Color.blue(mood) * weight).toInt()
+            )
+        }
+
+        val baseTriple = if (isDark) {
+            when (tint) {
+                GlassTintPreset.LIQUID_CRYSTAL -> Triple(
+                    Color.argb(aTop, 7, 64, 98),
+                    Color.argb(aBot, 4, 28, 46),
+                    Color.argb(104, 107, 212, 255)
+                )
+                GlassTintPreset.WARM_DAWN -> Triple(
+                    Color.argb(aTop, 84, 30, 26),
+                    Color.argb(aBot, 38, 13, 20),
+                    Color.argb(115, 255, 179, 71)
+                )
+                GlassTintPreset.DEEP_SLATE -> Triple(
+                    Color.argb(aTop, 18, 28, 46),
+                    Color.argb(aBot, 8, 12, 22),
+                    Color.argb(104, 96, 165, 250)
+                )
+                GlassTintPreset.CRISP_MIST -> Triple(
+                    Color.argb(aTop, 7, 74, 70),
+                    Color.argb(aBot, 4, 34, 33),
+                    Color.argb(110, 52, 211, 153)
+                )
+            }
+        } else {
+            when (tint) {
+                GlassTintPreset.LIQUID_CRYSTAL -> Triple(
+                    Color.argb(aTop, 232, 246, 255),
+                    Color.argb(aBot, 194, 226, 248),
+                    Color.argb(115, 56, 189, 248)
+                )
+                GlassTintPreset.WARM_DAWN -> Triple(
+                    Color.argb(aTop, 255, 244, 232),
+                    Color.argb(aBot, 252, 216, 180),
+                    Color.argb(115, 245, 158, 11)
+                )
+                GlassTintPreset.DEEP_SLATE -> Triple(
+                    Color.argb(aTop, 241, 245, 249),
+                    Color.argb(aBot, 203, 213, 225),
+                    Color.argb(110, 59, 130, 246)
+                )
+                GlassTintPreset.CRISP_MIST -> Triple(
+                    Color.argb(aTop, 236, 253, 248),
+                    Color.argb(aBot, 194, 242, 231),
+                    Color.argb(115, 16, 185, 129)
+                )
+            }
+        }
 
         val (cTop, cBot, cAccent) = if (dynamicWeather && condition != null) {
-            if (isDark) {
+            val moodTriple = if (isDark) {
                 when {
                     condition == WeatherConditionType.THUNDERSTORM -> Triple(
                         Color.argb(aTop, 8, 42, 68),
                         Color.argb(aBot, 4, 21, 36),
-                        Color.argb(95, 134, 156, 255)
+                        Color.argb(115, 134, 156, 255)
                     )
                     condition == WeatherConditionType.RAIN || condition == WeatherConditionType.DRIZZLE -> Triple(
                         Color.argb(aTop, 7, 56, 86),
                         Color.argb(aBot, 4, 28, 45),
-                        Color.argb(96, 107, 212, 255)
+                        Color.argb(115, 56, 189, 248)
                     )
                     condition == WeatherConditionType.SNOW -> Triple(
                         Color.argb(aTop, 12, 68, 102),
                         Color.argb(aBot, 5, 34, 54),
-                        Color.argb(96, 206, 236, 255)
-                    )
-                    isWindy -> Triple(
-                        Color.argb(aTop, 7, 66, 98),
-                        Color.argb(aBot, 4, 30, 48),
-                        Color.argb(96, 107, 212, 255)
+                        Color.argb(115, 224, 242, 254)
                     )
                     condition == WeatherConditionType.CLEAR_DAY -> Triple(
                         Color.argb(aTop, 8, 72, 110),
                         Color.argb(aBot, 4, 32, 52),
-                        Color.argb(92, 255, 212, 40)
+                        Color.argb(115, 255, 212, 40)
                     )
-                    condition == WeatherConditionType.CLEAR_NIGHT -> Triple(
-                        Color.argb(aTop, 5, 39, 64),
-                        Color.argb(aBot, 3, 20, 34),
-                        Color.argb(88, 126, 214, 255)
-                    )
-                    else -> Triple(
-                        Color.argb(aTop, 7, 62, 95),
-                        Color.argb(aBot, 4, 29, 47),
-                        Color.argb(88, 107, 212, 255)
-                    )
+                    else -> baseTriple
                 }
             } else {
-                when {
-                    condition == WeatherConditionType.CLEAR_DAY -> Triple(
-                        Color.argb(aTop, 236, 248, 255),
-                        Color.argb(aBot, 198, 230, 250),
-                        Color.argb(96, 255, 206, 36)
-                    )
-                    condition == WeatherConditionType.RAIN || condition == WeatherConditionType.DRIZZLE -> Triple(
-                        Color.argb(aTop, 224, 241, 254),
-                        Color.argb(aBot, 184, 216, 242),
-                        Color.argb(90, 20, 122, 186)
-                    )
-                    condition == WeatherConditionType.THUNDERSTORM -> Triple(
-                        Color.argb(aTop, 228, 234, 250),
-                        Color.argb(aBot, 192, 205, 236),
-                        Color.argb(90, 82, 102, 202)
-                    )
-                    isWindy -> Triple(
-                        Color.argb(aTop, 228, 246, 255),
-                        Color.argb(aBot, 192, 224, 244),
-                        Color.argb(90, 26, 142, 204)
-                    )
-                    else -> Triple(
-                        Color.argb(aTop, 236, 247, 255),
-                        Color.argb(aBot, 202, 228, 246),
-                        Color.argb(110, 107, 212, 255)
-                    )
-                }
+                baseTriple
             }
+            Triple(
+                blendColor(baseTriple.first, moodTriple.first, 0.28f),
+                blendColor(baseTriple.second, moodTriple.second, 0.28f),
+                blendColor(baseTriple.third, moodTriple.third, 0.35f)
+            )
         } else {
-            if (isDark) {
-                when (tint) {
-                    GlassTintPreset.LIQUID_CRYSTAL -> Triple(
-                        Color.argb(aTop, 7, 64, 98),
-                        Color.argb(aBot, 4, 28, 46),
-                        Color.argb(88, 107, 212, 255)
-                    )
-                    GlassTintPreset.WARM_DAWN -> Triple(
-                        Color.argb(aTop, 9, 68, 104),
-                        Color.argb(aBot, 4, 30, 49),
-                        Color.argb(88, 255, 212, 40)
-                    )
-                    GlassTintPreset.DEEP_SLATE -> Triple(
-                        Color.argb(aTop, 5, 44, 70),
-                        Color.argb(aBot, 3, 21, 35),
-                        Color.argb(82, 107, 212, 255)
-                    )
-                    GlassTintPreset.CRISP_MIST -> Triple(
-                        Color.argb(aTop, 8, 68, 102),
-                        Color.argb(aBot, 4, 32, 51),
-                        Color.argb(88, 166, 226, 255)
-                    )
-                }
-            } else {
-                Triple(
-                    Color.argb(aTop, 236, 247, 255),
-                    Color.argb(aBot, 200, 228, 246),
-                    Color.argb(115, 107, 212, 255)
-                )
-            }
+            baseTriple
         }
 
         val clipPath = Path().apply { addRoundRect(rect, corner, corner, Path.Direction.CW) }
@@ -262,6 +256,24 @@ object WidgetArtRenderer {
         return bmp
     }
 
+    fun tintAccentColor(tint: GlassTintPreset, isDark: Boolean): Int {
+        return if (isDark) {
+            when (tint) {
+                GlassTintPreset.LIQUID_CRYSTAL -> Color.parseColor("#FFD428")
+                GlassTintPreset.WARM_DAWN -> Color.parseColor("#FFB347")
+                GlassTintPreset.DEEP_SLATE -> Color.parseColor("#60A5FA")
+                GlassTintPreset.CRISP_MIST -> Color.parseColor("#34D399")
+            }
+        } else {
+            when (tint) {
+                GlassTintPreset.LIQUID_CRYSTAL -> Color.parseColor("#0B6399")
+                GlassTintPreset.WARM_DAWN -> Color.parseColor("#C25100")
+                GlassTintPreset.DEEP_SLATE -> Color.parseColor("#1D4ED8")
+                GlassTintPreset.CRISP_MIST -> Color.parseColor("#047857")
+            }
+        }
+    }
+
     fun renderWeatherIcon(condition: WeatherConditionType, sizePx: Int): Bitmap {
         val bmp = Bitmap.createBitmap(sizePx, sizePx, Bitmap.Config.ARGB_8888)
         val canvas = Canvas(bmp)
@@ -270,51 +282,82 @@ object WidgetArtRenderer {
 
         when (condition) {
             WeatherConditionType.CLEAR_DAY -> {
-                drawSun(canvas, w * 0.50f, h * 0.50f, w * 0.30f)
+                drawSun(canvas, w * 0.50f, h * 0.50f, w * 0.27f)
             }
             WeatherConditionType.CLEAR_NIGHT -> {
-                drawMoon(canvas, w * 0.50f, h * 0.50f, w * 0.27f)
+                drawMoon(canvas, w * 0.50f, h * 0.50f, w * 0.25f)
             }
             WeatherConditionType.PARTLY_CLOUDY_DAY -> {
-                drawSun(canvas, w * 0.36f, h * 0.34f, w * 0.24f)
+                drawSun(canvas, w * 0.35f, h * 0.34f, w * 0.22f)
                 drawCloud(canvas, w * 0.56f, h * 0.72f, w * 0.48f)
             }
             WeatherConditionType.PARTLY_CLOUDY_NIGHT -> {
-                drawMoon(canvas, w * 0.35f, h * 0.33f, w * 0.21f)
+                drawMoon(canvas, w * 0.34f, h * 0.32f, w * 0.20f)
                 drawCloud(canvas, w * 0.56f, h * 0.73f, w * 0.48f)
             }
             WeatherConditionType.SHOWERS_SUN -> {
-                drawSun(canvas, w * 0.35f, h * 0.31f, w * 0.24f)
-                drawRain(canvas, w * 0.35f, h * 0.67f, w * 0.42f, h * 0.22f, Color.argb(190, 226, 241, 255))
+                drawSun(canvas, w * 0.35f, h * 0.30f, w * 0.22f)
+                drawRain(canvas, w * 0.35f, h * 0.66f, w * 0.42f, h * 0.22f, Color.rgb(86, 204, 242))
                 drawCloud(canvas, w * 0.56f, h * 0.67f, w * 0.48f)
             }
-            WeatherConditionType.OVERCAST, WeatherConditionType.FOG -> {
+            WeatherConditionType.OVERCAST -> {
                 drawCloud(canvas, w * 0.42f, h * 0.56f, w * 0.36f)
                 drawCloud(canvas, w * 0.56f, h * 0.74f, w * 0.48f)
             }
+            WeatherConditionType.FOG -> {
+                drawCloud(canvas, w * 0.50f, h * 0.57f, w * 0.46f)
+                val mistPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                    color = Color.argb(210, 236, 248, 255)
+                    strokeWidth = (w * 0.048f).coerceAtLeast(2.2f)
+                    strokeCap = Paint.Cap.ROUND
+                }
+                for (i in 0..2) {
+                    val y = h * (0.67f + i * 0.095f)
+                    val inset = w * (0.16f + i * 0.05f)
+                    canvas.drawLine(inset, y, w - inset, y, mistPaint)
+                }
+            }
             WeatherConditionType.DRIZZLE, WeatherConditionType.RAIN -> {
-                drawRain(canvas, w * 0.26f, h * 0.65f, w * 0.48f, h * 0.23f, Color.argb(220, 100, 181, 246))
-                drawCloud(canvas, w * 0.50f, h * 0.64f, w * 0.52f)
+                drawRain(canvas, w * 0.26f, h * 0.64f, w * 0.48f, h * 0.24f, Color.rgb(56, 189, 248))
+                drawCloud(canvas, w * 0.50f, h * 0.63f, w * 0.52f)
             }
             WeatherConditionType.SNOW -> {
-                drawCloud(canvas, w * 0.50f, h * 0.62f, w * 0.50f)
+                drawCloud(canvas, w * 0.50f, h * 0.61f, w * 0.50f)
                 val p = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.WHITE }
-                canvas.drawCircle(w * 0.35f, h * 0.77f, w * 0.04f, p)
-                canvas.drawCircle(w * 0.50f, h * 0.83f, w * 0.04f, p)
-                canvas.drawCircle(w * 0.65f, h * 0.77f, w * 0.04f, p)
+                val glowP = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.argb(120, 186, 230, 253) }
+                val pts = listOf(
+                    w * 0.30f to h * 0.76f,
+                    w * 0.43f to h * 0.85f,
+                    w * 0.56f to h * 0.74f,
+                    w * 0.69f to h * 0.83f,
+                    w * 0.49f to h * 0.72f
+                )
+                pts.forEach { (sx, sy) ->
+                    canvas.drawCircle(sx, sy, w * 0.048f, glowP)
+                    canvas.drawCircle(sx, sy, w * 0.032f, p)
+                }
             }
             WeatherConditionType.THUNDERSTORM -> {
-                drawCloud(canvas, w * 0.50f, h * 0.62f, w * 0.52f)
+                drawRain(canvas, w * 0.24f, h * 0.64f, w * 0.52f, h * 0.21f, Color.rgb(96, 165, 250))
+                drawCloud(canvas, w * 0.50f, h * 0.61f, w * 0.52f)
+                val auraPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                    shader = RadialGradient(
+                        w * 0.52f, h * 0.74f, w * 0.28f,
+                        intArrayOf(Color.argb(120, 250, 204, 21), Color.TRANSPARENT),
+                        null, Shader.TileMode.CLAMP
+                    )
+                }
+                canvas.drawCircle(w * 0.52f, h * 0.74f, w * 0.28f, auraPaint)
                 val bolt = Path().apply {
-                    moveTo(w * 0.53f, h * 0.55f)
-                    lineTo(w * 0.42f, h * 0.74f)
-                    lineTo(w * 0.51f, h * 0.74f)
-                    lineTo(w * 0.46f, h * 0.92f)
-                    lineTo(w * 0.61f, h * 0.70f)
-                    lineTo(w * 0.53f, h * 0.70f)
+                    moveTo(w * 0.54f, h * 0.54f)
+                    lineTo(w * 0.42f, h * 0.73f)
+                    lineTo(w * 0.51f, h * 0.73f)
+                    lineTo(w * 0.45f, h * 0.92f)
+                    lineTo(w * 0.62f, h * 0.68f)
+                    lineTo(w * 0.53f, h * 0.68f)
                     close()
                 }
-                val boltPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.rgb(247, 185, 64) }
+                val boltPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.rgb(250, 204, 21) }
                 canvas.drawPath(bolt, boltPaint)
             }
         }
@@ -415,18 +458,36 @@ object WidgetArtRenderer {
     private fun drawSun(canvas: Canvas, cx: Float, cy: Float, radius: Float) {
         val haloPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
             shader = RadialGradient(
-                cx, cy, radius * 1.6f,
-                intArrayOf(Color.argb(145, 255, 216, 115), Color.argb(0, 247, 185, 64)),
+                cx, cy, radius * 1.68f,
+                intArrayOf(Color.argb(160, 255, 216, 115), Color.argb(0, 247, 185, 64)),
                 null,
                 Shader.TileMode.CLAMP
             )
         }
-        canvas.drawCircle(cx, cy, radius * 1.6f, haloPaint)
+        canvas.drawCircle(cx, cy, radius * 1.68f, haloPaint)
+
+        val rayPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            color = Color.rgb(255, 224, 102)
+            strokeWidth = (radius * 0.14f).coerceAtLeast(1.8f)
+            strokeCap = Paint.Cap.ROUND
+        }
+        for (i in 0 until 8) {
+            val theta = i * (2.0 * PI / 8.0)
+            val innerR = radius * 1.14f
+            val outerR = radius * (if (i % 2 == 0) 1.46f else 1.34f)
+            canvas.drawLine(
+                cx + (cos(theta) * innerR).toFloat(),
+                cy + (sin(theta) * innerR).toFloat(),
+                cx + (cos(theta) * outerR).toFloat(),
+                cy + (sin(theta) * outerR).toFloat(),
+                rayPaint
+            )
+        }
 
         val sunPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
             shader = RadialGradient(
                 cx - radius * 0.25f, cy - radius * 0.25f, radius * 1.3f,
-                intArrayOf(Color.rgb(255, 242, 178), Color.rgb(247, 185, 64), Color.rgb(239, 140, 36)),
+                intArrayOf(Color.rgb(255, 247, 204), Color.rgb(255, 212, 40), Color.rgb(245, 158, 11)),
                 null,
                 Shader.TileMode.CLAMP
             )
@@ -435,14 +496,27 @@ object WidgetArtRenderer {
     }
 
     private fun drawMoon(canvas: Canvas, cx: Float, cy: Float, radius: Float) {
+        val glowPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            shader = RadialGradient(
+                cx, cy, radius * 1.55f,
+                intArrayOf(Color.argb(110, 224, 242, 254), Color.TRANSPARENT),
+                null, Shader.TileMode.CLAMP
+            )
+        }
+        canvas.drawCircle(cx, cy, radius * 1.55f, glowPaint)
+
         val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
             shader = LinearGradient(
                 cx - radius, cy - radius, cx + radius, cy + radius,
-                Color.rgb(248, 250, 252), Color.rgb(180, 205, 228),
+                Color.rgb(255, 255, 255), Color.rgb(179, 208, 234),
                 Shader.TileMode.CLAMP
             )
         }
         canvas.drawCircle(cx, cy, radius, paint)
+
+        val starP = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.WHITE }
+        canvas.drawCircle(cx + radius * 1.15f, cy - radius * 0.78f, radius * 0.11f, starP)
+        canvas.drawCircle(cx - radius * 1.15f, cy - radius * 0.56f, radius * 0.08f, starP)
     }
 
     private fun drawCloud(canvas: Canvas, centerX: Float, bottomY: Float, scale: Float) {
@@ -476,9 +550,9 @@ object WidgetArtRenderer {
             shader = LinearGradient(
                 0f, bottomY - ch, 0f, bottomY,
                 intArrayOf(
-                    Color.argb(228, 255, 255, 255),
-                    Color.argb(185, 220, 232, 242),
-                    Color.argb(165, 180, 198, 214)
+                    Color.argb(245, 255, 255, 255),
+                    Color.argb(218, 220, 234, 247),
+                    Color.argb(196, 174, 204, 228)
                 ),
                 null,
                 Shader.TileMode.CLAMP
@@ -489,7 +563,7 @@ object WidgetArtRenderer {
         val strokePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
             style = Paint.Style.STROKE
             strokeWidth = (scale * 0.036f).coerceAtLeast(1.8f)
-            color = Color.argb(230, 255, 255, 255)
+            color = Color.argb(245, 255, 255, 255)
         }
         canvas.drawPath(path, strokePaint)
     }

@@ -505,7 +505,7 @@ fun FrostedWeatherWidgetCard(
                             fontSize = 10.5.sp,
                             fontWeight = FontWeight.Medium
                         ),
-                        color = atmosphere.accentGlow,
+                        color = tokens.accentHighlight,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                         modifier = Modifier.testTag("widget_feels_like")

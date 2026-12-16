@@ -13,7 +13,7 @@ android {
   compileSdk { version = release(36) { minorApiLevel = 1 } }
 
   defaultConfig {
-    applicationId = "com.aistudio.aetherweather.qtxmvr"
+    applicationId = "com.serma.aetherweather"
     minSdk = 24
     targetSdk = 36
     versionCode = 1

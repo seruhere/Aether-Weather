@@ -2,6 +2,7 @@ package com.example
 
 import android.Manifest
 import android.content.Intent
+import android.os.Build
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
@@ -71,8 +72,12 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.example.notifications.WeatherNotificationHelper
 import com.example.ui.WeatherViewModel
 import com.example.ui.components.WeatherAtmosphereResolver
 import com.example.ui.screens.CitiesScreen
@@ -80,8 +85,6 @@ import com.example.ui.screens.WeatherDashboardScreen
 import com.example.ui.screens.WidgetStudioScreen
 import com.example.ui.theme.AetherWeatherTheme
 import com.example.ui.theme.LocalLiquidTokens
-import com.example.ui.theme.SolarAmber
-import com.example.ui.theme.TwilightDeep
 import com.example.util.DeviceIntentLauncher
 import com.example.widget.CompactSquareWidgetProvider
 import com.example.widget.HorizontalWeatherWidgetProvider
@@ -150,7 +153,10 @@ fun AetherWeatherRoot(
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
 
-    AetherWeatherTheme(themeMode = uiState.preferences.themeMode) {
+    AetherWeatherTheme(
+        themeMode = uiState.preferences.themeMode,
+        glassTint = uiState.preferences.glassTint
+    ) {
         val tokens = LocalLiquidTokens.current
         DisposableEffect(tokens.isDark) {
             onThemeBrightnessChanged(tokens.isDark)
@@ -197,10 +203,53 @@ fun AetherWeatherApp(
     }
 
     val msgLocationDenied = stringResource(R.string.msg_location_denied)
+    val msgNotificationsDenied = stringResource(R.string.msg_notifications_denied)
     val msgClockUnavailable = stringResource(R.string.msg_clock_unavailable)
     val msgCalendarUnavailable = stringResource(R.string.msg_calendar_unavailable)
     val msgPinRequested = stringResource(R.string.msg_widget_pin_requested)
     val msgPinManual = stringResource(R.string.msg_widget_pin_manual)
+
+    var hasNotificationPermission by remember {
+        mutableStateOf(WeatherNotificationHelper.hasNotificationPermission(context))
+    }
+    val lifecycleOwner = LocalLifecycleOwner.current
+    DisposableEffect(lifecycleOwner) {
+        val observer = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_RESUME) {
+                hasNotificationPermission = WeatherNotificationHelper.hasNotificationPermission(context)
+            }
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
+    }
+
+    val notificationPermissionLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.RequestPermission()
+    ) { granted ->
+        hasNotificationPermission = WeatherNotificationHelper.hasNotificationPermission(context)
+        if (!granted) {
+            scope.launch { snackbarHostState.showSnackbar(msgNotificationsDenied) }
+        }
+    }
+
+    val triggerNotificationPermission: () -> Unit = {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+        } else {
+            hasNotificationPermission = WeatherNotificationHelper.hasNotificationPermission(context)
+        }
+    }
+
+    var askedNotificationOnStart by rememberSaveable { mutableStateOf(false) }
+    LaunchedEffect(Unit) {
+        if (!askedNotificationOnStart &&
+            Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+            !WeatherNotificationHelper.hasNotificationPermission(context)
+        ) {
+            askedNotificationOnStart = true
+            notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+        }
+    }
 
     val locationPermissionLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.RequestPermission()
@@ -309,9 +358,9 @@ fun AetherWeatherApp(
                                     },
                                     label = { Text(stringResource(dest.labelRes)) },
                                     colors = NavigationRailItemDefaults.colors(
-                                        selectedIconColor = TwilightDeep,
+                                        selectedIconColor = if (tokens.isDark) Color(0xFF06131D) else Color.White,
                                         selectedTextColor = tokens.accentHighlight,
-                                        indicatorColor = SolarAmber,
+                                        indicatorColor = tokens.accentHighlight,
                                         unselectedIconColor = tokens.secondaryText,
                                         unselectedTextColor = tokens.secondaryText
                                     ),
@@ -324,6 +373,8 @@ fun AetherWeatherApp(
                             destination = currentDestination,
                             uiState = uiState,
                             viewModel = viewModel,
+                            hasNotificationPermission = hasNotificationPermission,
+                            onRequestNotificationPermission = triggerNotificationPermission,
                             onNavigate = { currentDestination = it },
                             onClockClick = onClockClick,
                             onDateClick = onDateClick,
@@ -367,9 +418,9 @@ fun AetherWeatherApp(
                                     },
                                     label = { Text(stringResource(dest.labelRes)) },
                                     colors = NavigationBarItemDefaults.colors(
-                                        selectedIconColor = TwilightDeep,
+                                        selectedIconColor = if (tokens.isDark) Color(0xFF06131D) else Color.White,
                                         selectedTextColor = tokens.accentHighlight,
-                                        indicatorColor = SolarAmber,
+                                        indicatorColor = tokens.accentHighlight,
                                         unselectedIconColor = tokens.secondaryText,
                                         unselectedTextColor = tokens.secondaryText
                                     ),
@@ -383,6 +434,8 @@ fun AetherWeatherApp(
                         destination = currentDestination,
                         uiState = uiState,
                         viewModel = viewModel,
+                        hasNotificationPermission = hasNotificationPermission,
+                        onRequestNotificationPermission = triggerNotificationPermission,
                         onNavigate = { currentDestination = it },
                         onClockClick = onClockClick,
                         onDateClick = onDateClick,
@@ -406,6 +459,8 @@ private fun DestinationContent(
     destination: AppDestination,
     uiState: com.example.ui.WeatherUiState,
     viewModel: WeatherViewModel,
+    hasNotificationPermission: Boolean,
+    onRequestNotificationPermission: () -> Unit,
     onNavigate: (AppDestination) -> Unit,
     onClockClick: () -> Unit,
     onDateClick: () -> Unit,
@@ -458,6 +513,11 @@ private fun DestinationContent(
 
             AppDestination.STUDIO -> WidgetStudioScreen(
                 uiState = uiState,
+                hasNotificationPermission = hasNotificationPermission,
+                onRequestNotificationPermission = onRequestNotificationPermission,
+                onToggleExtremeAlerts = { viewModel.setExtremeAlertsEnabled(it) },
+                onToggleDailyNotification = { viewModel.setDailyNotificationEnabled(it) },
+                onSelectDailyNotificationTime = { h, m -> viewModel.setDailyNotificationTime(h, m) },
                 onClockClick = onClockClick,
                 onDateClick = onDateClick,
                 onWeatherClick = { onNavigate(AppDestination.WEATHER) },

@@ -373,14 +373,22 @@ class WeatherRepository(private val context: Context) {
         newSaved
     }
 
-    suspend fun deleteCity(cityId: Long) = withContext(Dispatchers.IO) {
+    suspend fun deleteCity(cityId: Long): Boolean = withContext(Dispatchers.IO) {
         val all = dao.getAllCities()
-        if (all.size <= 1) return@withContext
-        val target = all.firstOrNull { it.id == cityId } ?: return@withContext
+        val target = all.firstOrNull { it.id == cityId } ?: return@withContext false
+        if (all.size <= 1) {
+            if (!target.isCurrentLocation && target.name == "San Francisco") {
+                return@withContext false
+            }
+            dao.deleteCity(cityId)
+            dao.deleteCachedWeather(cityId)
+            ensureDefaultCitySeeded()
+            return@withContext true
+        }
         dao.deleteCity(cityId)
         dao.deleteCachedWeather(cityId)
         val remaining = dao.getAllCities()
-        val fallback = remaining.firstOrNull() ?: return@withContext
+        val fallback = remaining.firstOrNull() ?: return@withContext true
         if (target.isWidgetPrimary) {
             dao.markWidgetPrimary(fallback.id)
         }
@@ -388,6 +396,7 @@ class WeatherRepository(private val context: Context) {
         if (activeId == cityId) {
             preferencesManager.setActiveCityId(fallback.id)
         }
+        true
     }
 
     suspend fun setWeatherModel(model: WeatherModelOption) = preferencesManager.setWeatherModel(model)
@@ -400,6 +409,12 @@ class WeatherRepository(private val context: Context) {
         preferencesManager.setDynamicWeatherAppearance(enabled)
     suspend fun setRefreshInterval(interval: com.example.model.WidgetRefreshInterval) =
         preferencesManager.setRefreshInterval(interval)
+    suspend fun setExtremeAlertsEnabled(enabled: Boolean) =
+        preferencesManager.setExtremeAlertsEnabled(enabled)
+    suspend fun setDailyNotificationEnabled(enabled: Boolean) =
+        preferencesManager.setDailyNotificationEnabled(enabled)
+    suspend fun setDailyNotificationTime(hour: Int, minute: Int) =
+        preferencesManager.setDailyNotificationTime(hour, minute)
 
     private fun parseSnapshot(json: String): WeatherSnapshot? =
         runCatching { snapshotAdapter.fromJson(json) }.getOrNull()

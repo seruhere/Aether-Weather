@@ -12,8 +12,8 @@ import com.example.MainActivity
 object DeviceIntentLauncher {
 
     const val EXTRA_OPEN_FORECAST = "extra_open_forecast"
-    const val ACTION_OPEN_CLOCK_FROM_WIDGET = "com.example.ACTION_OPEN_CLOCK"
-    const val ACTION_OPEN_CALENDAR_FROM_WIDGET = "com.example.ACTION_OPEN_CALENDAR"
+    const val ACTION_OPEN_CLOCK_FROM_WIDGET = "com.serma.aetherweather.ACTION_OPEN_CLOCK"
+    const val ACTION_OPEN_CALENDAR_FROM_WIDGET = "com.serma.aetherweather.ACTION_OPEN_CALENDAR"
 
     fun buildClockIntent(): Intent {
         return Intent(AlarmClock.ACTION_SHOW_ALARMS).apply {

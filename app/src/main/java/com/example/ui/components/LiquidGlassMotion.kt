@@ -45,6 +45,7 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.graphics.lerp
 import com.example.model.GlassTintPreset
 import com.example.model.WeatherConditionType
 import com.example.ui.theme.FrostIce
@@ -80,39 +81,59 @@ object WeatherAtmosphereResolver {
         dynamicEnabled: Boolean,
         isWindy: Boolean = false
     ): DynamicWeatherAtmosphere {
+        val presetBase = resolveStaticPreset(tint, isDark)
         if (!dynamicEnabled || condition == null) {
-            return resolveStaticPreset(tint, isDark)
+            return presetBase
         }
 
+        val weatherMood = resolveWeatherMood(condition, isDark, isWindy)
+        // Preserve 72% of the selected Atmosphere Tint so switching between Liquid Glass,
+        // Warm Dawn, Deep Slate, and Crisp Mist is always dramatically visible, while allowing
+        // current weather to subtly shift mood and accent highlights.
+        val moodWeight = 0.28f
+        return DynamicWeatherAtmosphere(
+            topGlassColor = lerp(presetBase.topGlassColor, weatherMood.topGlassColor, moodWeight),
+            bottomGlassColor = lerp(presetBase.bottomGlassColor, weatherMood.bottomGlassColor, moodWeight),
+            accentGlow = lerp(presetBase.accentGlow, weatherMood.accentGlow, 0.35f),
+            rimHighlight = lerp(presetBase.rimHighlight, weatherMood.rimHighlight, moodWeight),
+            screenScrimTop = lerp(presetBase.screenScrimTop, weatherMood.screenScrimTop, moodWeight),
+            screenScrimMid = lerp(presetBase.screenScrimMid, weatherMood.screenScrimMid, moodWeight),
+            screenScrimBottom = lerp(presetBase.screenScrimBottom, weatherMood.screenScrimBottom, moodWeight)
+        )
+    }
+
+    private fun resolveWeatherMood(
+        condition: WeatherConditionType,
+        isDark: Boolean,
+        isWindy: Boolean
+    ): DynamicWeatherAtmosphere {
         return if (isDark) {
-            // SCREENSHOT-MATCHED CERULEAN OCEAN BLUE CANVAS + DEEP MIDNIGHT FROSTED CARDS
-            // Crisp ice-white text visibility on every weather state!
             when {
                 condition == WeatherConditionType.THUNDERSTORM -> DynamicWeatherAtmosphere(
                     topGlassColor = Color(0xFF0A203A),
                     bottomGlassColor = Color(0xFF041326),
                     accentGlow = StormIndigo,
                     rimHighlight = Color(0xFFAED0FF),
-                    screenScrimTop = Color(0xE80A2D54),
-                    screenScrimMid = Color(0xF008365E),
-                    screenScrimBottom = Color(0xF7042240)
+                    screenScrimTop = Color(0xEB0A2D54),
+                    screenScrimMid = Color(0xF208365E),
+                    screenScrimBottom = Color(0xF8042240)
                 )
                 condition == WeatherConditionType.RAIN || condition == WeatherConditionType.DRIZZLE -> DynamicWeatherAtmosphere(
                     topGlassColor = Color(0xFF062338),
                     bottomGlassColor = Color(0xFF031726),
                     accentGlow = SkyRainBlue,
                     rimHighlight = Color(0xFF9EDBFF),
-                    screenScrimTop = Color(0xE6053A5C),
-                    screenScrimMid = Color(0xEF064B73),
-                    screenScrimBottom = Color(0xF604304D)
+                    screenScrimTop = Color(0xE8053A5C),
+                    screenScrimMid = Color(0xF0064B73),
+                    screenScrimBottom = Color(0xF704304D)
                 )
                 condition == WeatherConditionType.SNOW -> DynamicWeatherAtmosphere(
                     topGlassColor = Color(0xFF0B2940),
                     bottomGlassColor = Color(0xFF051A2C),
                     accentGlow = FrostIce,
                     rimHighlight = Color(0xFFDDF3FF),
-                    screenScrimTop = Color(0xE20B4A6E),
-                    screenScrimMid = Color(0xEC0D5A82),
+                    screenScrimTop = Color(0xE40B4A6E),
+                    screenScrimMid = Color(0xEE0D5A82),
                     screenScrimBottom = Color(0xF5073B59)
                 )
                 isWindy -> DynamicWeatherAtmosphere(
@@ -120,7 +141,7 @@ object WeatherAtmosphereResolver {
                     bottomGlassColor = Color(0xFF031826),
                     accentGlow = Color(0xFF5CE1FF),
                     rimHighlight = Color(0xFFB8EEFF),
-                    screenScrimTop = Color(0xE6054363),
+                    screenScrimTop = Color(0xE8054363),
                     screenScrimMid = Color(0xF007547A),
                     screenScrimBottom = Color(0xF7043652)
                 )
@@ -129,7 +150,7 @@ object WeatherAtmosphereResolver {
                     bottomGlassColor = Color(0xFF031827),
                     accentGlow = SolarAmber,
                     rimHighlight = Color(0xFFAADDFC),
-                    screenScrimTop = Color(0xE6064266),
+                    screenScrimTop = Color(0xE8064266),
                     screenScrimMid = Color(0xF008547F),
                     screenScrimBottom = Color(0xF7043958)
                 )
@@ -138,8 +159,8 @@ object WeatherAtmosphereResolver {
                     bottomGlassColor = Color(0xFF02111F),
                     accentGlow = SkyRainBlue,
                     rimHighlight = Color(0xFF9ACCF5),
-                    screenScrimTop = Color(0xEB042E4D),
-                    screenScrimMid = Color(0xF2053B61),
+                    screenScrimTop = Color(0xED042E4D),
+                    screenScrimMid = Color(0xF3053B61),
                     screenScrimBottom = Color(0xFA032640)
                 )
                 else -> DynamicWeatherAtmosphere(
@@ -147,13 +168,12 @@ object WeatherAtmosphereResolver {
                     bottomGlassColor = Color(0xFF031826),
                     accentGlow = SolarAmber,
                     rimHighlight = Color(0xFFA2D6F5),
-                    screenScrimTop = Color(0xE6064266),
+                    screenScrimTop = Color(0xE8064266),
                     screenScrimMid = Color(0xF008527B),
                     screenScrimBottom = Color(0xF7043857)
                 )
             }
         } else {
-            // AIRY MATERIAL 3 SKY-BLUE LIGHT FROSTED GLASS PALETTE
             when {
                 condition == WeatherConditionType.CLEAR_DAY -> DynamicWeatherAtmosphere(
                     topGlassColor = Color(0xFFF6FBFF),
@@ -221,36 +241,36 @@ object WeatherAtmosphereResolver {
                     bottomGlassColor = Color(0xFF031827),
                     accentGlow = SolarAmber,
                     rimHighlight = Color(0xFFAADDFC),
-                    screenScrimTop = Color(0xE6064266),
+                    screenScrimTop = Color(0xE8064266),
                     screenScrimMid = Color(0xF008547F),
                     screenScrimBottom = Color(0xF7043958)
                 )
                 GlassTintPreset.WARM_DAWN -> DynamicWeatherAtmosphere(
-                    topGlassColor = Color(0xFF0A2A3F),
-                    bottomGlassColor = Color(0xFF041A29),
-                    accentGlow = SolarGoldGlow,
-                    rimHighlight = Color(0xFFC4E4FA),
-                    screenScrimTop = Color(0xE40A4A6E),
-                    screenScrimMid = Color(0xEF0B5880),
-                    screenScrimBottom = Color(0xF7053B59)
+                    topGlassColor = Color(0xFF3E191B),
+                    bottomGlassColor = Color(0xFF210C12),
+                    accentGlow = Color(0xFFFFB347),
+                    rimHighlight = Color(0xFFFFCBA4),
+                    screenScrimTop = Color(0xE86E291C),
+                    screenScrimMid = Color(0xF2541C23),
+                    screenScrimBottom = Color(0xF82C1018)
                 )
                 GlassTintPreset.DEEP_SLATE -> DynamicWeatherAtmosphere(
-                    topGlassColor = Color(0xFF041A29),
-                    bottomGlassColor = Color(0xFF02111C),
-                    accentGlow = SkyRainBlue,
-                    rimHighlight = Color(0xFF8ECAF2),
-                    screenScrimTop = Color(0xEC043452),
-                    screenScrimMid = Color(0xF4054166),
-                    screenScrimBottom = Color(0xFA032942)
+                    topGlassColor = Color(0xFF131C2E),
+                    bottomGlassColor = Color(0xFF070B14),
+                    accentGlow = Color(0xFF60A5FA),
+                    rimHighlight = Color(0xFF94A3B8),
+                    screenScrimTop = Color(0xED0F172A),
+                    screenScrimMid = Color(0xF40B1120),
+                    screenScrimBottom = Color(0xFA050811)
                 )
                 GlassTintPreset.CRISP_MIST -> DynamicWeatherAtmosphere(
-                    topGlassColor = Color(0xFF07293E),
-                    bottomGlassColor = Color(0xFF041B2B),
-                    accentGlow = FrostIce,
-                    rimHighlight = Color(0xFFC2E8FF),
-                    screenScrimTop = Color(0xE4074A70),
-                    screenScrimMid = Color(0xEE095B87),
-                    screenScrimBottom = Color(0xF6053E5E)
+                    topGlassColor = Color(0xFF073633),
+                    bottomGlassColor = Color(0xFF041D1C),
+                    accentGlow = Color(0xFF34D399),
+                    rimHighlight = Color(0xFF7AF2DB),
+                    screenScrimTop = Color(0xE8064E4B),
+                    screenScrimMid = Color(0xF008635E),
+                    screenScrimBottom = Color(0xF704302E)
                 )
             }
         } else {
@@ -265,31 +285,31 @@ object WeatherAtmosphereResolver {
                     screenScrimBottom = Color(0xE8E8F6FE)
                 )
                 GlassTintPreset.WARM_DAWN -> DynamicWeatherAtmosphere(
-                    topGlassColor = Color(0xFFFFFCF6),
-                    bottomGlassColor = Color(0xFFE4F0F8),
-                    accentGlow = Color(0xFFD88200),
+                    topGlassColor = Color(0xFFFFF8F0),
+                    bottomGlassColor = Color(0xFFFCE0C5),
+                    accentGlow = Color(0xFFC25100),
                     rimHighlight = Color(0xFFFFFFFF),
-                    screenScrimTop = Color(0xC8CEE8F8),
-                    screenScrimMid = Color(0xD8E0F1FB),
-                    screenScrimBottom = Color(0xE6EEF8FE)
+                    screenScrimTop = Color(0xD4FAD6B4),
+                    screenScrimMid = Color(0xE2FCE6CE),
+                    screenScrimBottom = Color(0xEEFDF3E7)
                 )
                 GlassTintPreset.DEEP_SLATE -> DynamicWeatherAtmosphere(
-                    topGlassColor = Color(0xFFE9F4FC),
-                    bottomGlassColor = Color(0xFFC6E0F2),
-                    accentGlow = Color(0xFF0B5A8E),
+                    topGlassColor = Color(0xFFF8FAFC),
+                    bottomGlassColor = Color(0xFFCBD5E1),
+                    accentGlow = Color(0xFF1D4ED8),
                     rimHighlight = Color(0xFFFFFFFF),
-                    screenScrimTop = Color(0xD0B0D5EE),
-                    screenScrimMid = Color(0xDEC7E2F5),
-                    screenScrimBottom = Color(0xEADCEEFB)
+                    screenScrimTop = Color(0xD8C1CFE0),
+                    screenScrimMid = Color(0xE4D8E1EC),
+                    screenScrimBottom = Color(0xF0E8EEF5)
                 )
                 GlassTintPreset.CRISP_MIST -> DynamicWeatherAtmosphere(
-                    topGlassColor = Color(0xFFF6FBFF),
-                    bottomGlassColor = Color(0xFFD2EAF9),
-                    accentGlow = Color(0xFF0277BD),
+                    topGlassColor = Color(0xFFF2FFFC),
+                    bottomGlassColor = Color(0xFFC6F4EA),
+                    accentGlow = Color(0xFF047857),
                     rimHighlight = Color(0xFFFFFFFF),
-                    screenScrimTop = Color(0xCEBCE3F9),
-                    screenScrimMid = Color(0xDDD2ECFB),
-                    screenScrimBottom = Color(0xEAE6F5FD)
+                    screenScrimTop = Color(0xD2B4EDE2),
+                    screenScrimMid = Color(0xE0CFF6EE),
+                    screenScrimBottom = Color(0xECE8FCF8)
                 )
             }
         }

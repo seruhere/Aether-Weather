@@ -181,8 +181,8 @@ class CompactSquareWidgetProvider : AppWidgetProvider() {
             )
 
             val primaryColor = if (isDark) Color.parseColor("#F3FAFF") else Color.parseColor("#082438")
-            val secondaryColor = if (isDark) Color.parseColor("#B2D5EB") else Color.parseColor("#2A5270")
-            val accentColor = if (isDark) Color.parseColor("#6BD4FF") else Color.parseColor("#0B6399")
+            val secondaryColor = if (isDark) Color.parseColor("#B8D7EB") else Color.parseColor("#2A5270")
+            val accentColor = WidgetArtRenderer.tintAccentColor(prefs.glassTint, isDark)
 
             views.setTextColor(R.id.widget_sq_city, primaryColor)
             views.setTextColor(R.id.widget_sq_temp, primaryColor)
