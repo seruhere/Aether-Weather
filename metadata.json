@@ -1,0 +1,6 @@
+{
+  "name": "Aether Weather",
+  "description": "Frosted-glass weather companion and interactive home-screen widget powered by Open-Meteo multi-model forecasts.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

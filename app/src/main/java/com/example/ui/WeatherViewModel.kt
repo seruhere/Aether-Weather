@@ -1,0 +1,294 @@
+package com.example.ui
+
+import android.app.Application
+import androidx.lifecycle.AndroidViewModel
+import androidx.lifecycle.viewModelScope
+import com.example.data.WeatherRepository
+import com.example.data.local.SavedCityEntity
+import com.example.model.GeocodingCity
+import com.example.model.GlassTintPreset
+import com.example.model.UnitDisplayMode
+import com.example.model.WeatherModelOption
+import com.example.model.WeatherSnapshot
+import com.example.model.WidgetPreferences
+import com.example.model.WidgetRefreshInterval
+import com.example.widget.WeatherClockWidgetProvider
+import com.example.widget.WidgetRefreshScheduler
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharedFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asSharedFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
+
+data class WeatherUiState(
+    val isLoading: Boolean = true,
+    val isRefreshing: Boolean = false,
+    val snapshot: WeatherSnapshot? = null,
+    val savedCities: List<SavedCityEntity> = emptyList(),
+    val citySnapshots: Map<Long, WeatherSnapshot> = emptyMap(),
+    val preferences: WidgetPreferences = WidgetPreferences(),
+    val errorMessage: String? = null,
+    val isOfflineFallback: Boolean = false,
+    val searchQuery: String = "",
+    val searchResults: List<GeocodingCity> = emptyList(),
+    val isSearching: Boolean = false,
+    val isLocatingGps: Boolean = false
+)
+
+class WeatherViewModel(application: Application) : AndroidViewModel(application) {
+
+    private val repository = WeatherRepository.getInstance(application)
+
+    private val _uiState = MutableStateFlow(WeatherUiState())
+    val uiState: StateFlow<WeatherUiState> = _uiState.asStateFlow()
+
+    private val _events = MutableSharedFlow<String>(extraBufferCapacity = 4)
+    val events: SharedFlow<String> = _events.asSharedFlow()
+
+    private var searchJob: Job? = null
+    private var fetchJob: Job? = null
+
+    init {
+        viewModelScope.launch {
+            val initialCity = repository.ensureDefaultCitySeeded()
+            val prefs = repository.preferencesManager.getCurrentPreferences()
+            WidgetRefreshScheduler.schedule(getApplication(), prefs.refreshInterval)
+            val cached = repository.getCachedSnapshot(initialCity.id)
+            if (cached != null) {
+                _uiState.update { it.copy(snapshot = cached, isLoading = false) }
+            }
+            refreshCityWeather(initialCity, prefs.weatherModel, silent = cached != null)
+        }
+
+        viewModelScope.launch {
+            combine(
+                repository.savedCitiesFlow,
+                repository.cachedSnapshotsFlow,
+                repository.preferencesFlow
+            ) { cities, cachedMap, prefs ->
+                Triple(cities, cachedMap, prefs)
+            }.collect { (cities, cachedMap, prefs) ->
+                val activeCity = cities.firstOrNull { it.id == prefs.activeCityId } ?: cities.firstOrNull()
+                val activeCached = activeCity?.let { cachedMap[it.id] }
+                _uiState.update { current ->
+                    current.copy(
+                        savedCities = cities,
+                        citySnapshots = cachedMap,
+                        preferences = prefs,
+                        snapshot = activeCached ?: current.snapshot,
+                        isLoading = if (activeCached != null) false else current.isLoading
+                    )
+                }
+            }
+        }
+    }
+
+    fun refreshCurrentCity() {
+        val state = _uiState.value
+        val activeCity = state.savedCities.firstOrNull { it.id == state.preferences.activeCityId }
+            ?: state.savedCities.firstOrNull()
+            ?: return
+        refreshCityWeather(activeCity, state.preferences.weatherModel, silent = state.snapshot != null)
+    }
+
+    private fun refreshCityWeather(
+        city: SavedCityEntity,
+        model: WeatherModelOption,
+        silent: Boolean
+    ) {
+        fetchJob?.cancel()
+        fetchJob = viewModelScope.launch {
+            _uiState.update {
+                it.copy(
+                    isLoading = !silent && it.snapshot == null,
+                    isRefreshing = true,
+                    errorMessage = null
+                )
+            }
+            val result = repository.fetchAndCacheWeather(city, model)
+            result.onSuccess { fresh ->
+                _uiState.update {
+                    it.copy(
+                        isLoading = false,
+                        isRefreshing = false,
+                        snapshot = fresh,
+                        errorMessage = null,
+                        isOfflineFallback = false
+                    )
+                }
+                WeatherClockWidgetProvider.requestAllWidgetsUpdate(getApplication())
+            }.onFailure { err ->
+                val cached = repository.getCachedSnapshot(city.id)
+                _uiState.update {
+                    it.copy(
+                        isLoading = false,
+                        isRefreshing = false,
+                        snapshot = cached ?: it.snapshot,
+                        isOfflineFallback = cached != null,
+                        errorMessage = if (cached == null) {
+                            err.localizedMessage ?: "Unable to fetch forecast. Check your connection."
+                        } else null
+                    )
+                }
+            }
+        }
+    }
+
+    fun onSearchQueryChanged(query: String) {
+        _uiState.update { it.copy(searchQuery = query) }
+        searchJob?.cancel()
+        if (query.trim().length < 2) {
+            _uiState.update { it.copy(searchResults = emptyList(), isSearching = false) }
+            return
+        }
+        searchJob = viewModelScope.launch {
+            delay(320L)
+            _uiState.update { it.copy(isSearching = true) }
+            val results = runCatching { repository.searchCities(query) }.getOrDefault(emptyList())
+            _uiState.update { it.copy(searchResults = results, isSearching = false) }
+        }
+    }
+
+    fun addCity(geo: GeocodingCity) {
+        viewModelScope.launch {
+            val saved = repository.addAndSelectCity(geo, setAsWidgetPrimary = false)
+            _uiState.update { it.copy(searchQuery = "", searchResults = emptyList(), isSearching = false) }
+            refreshCityWeather(saved, _uiState.value.preferences.weatherModel, silent = false)
+            _events.tryEmit("Added ${saved.name}")
+        }
+    }
+
+    fun selectCity(city: SavedCityEntity) {
+        viewModelScope.launch {
+            repository.selectCity(city.id)
+            val cached = repository.getCachedSnapshot(city.id)
+            if (cached != null) {
+                _uiState.update { it.copy(snapshot = cached, isLoading = false, isOfflineFallback = false) }
+            }
+            refreshCityWeather(city, _uiState.value.preferences.weatherModel, silent = cached != null)
+        }
+    }
+
+    fun setWidgetPrimaryCity(city: SavedCityEntity) {
+        viewModelScope.launch {
+            repository.setWidgetPrimaryCity(city.id)
+            refreshCityWeather(city, _uiState.value.preferences.weatherModel, silent = true)
+            WeatherClockWidgetProvider.requestAllWidgetsUpdate(getApplication())
+            _events.tryEmit("${city.name} set as Home Widget city")
+        }
+    }
+
+    fun toggleSaveCity(city: SavedCityEntity) {
+        viewModelScope.launch {
+            val savedNow = repository.toggleCitySaved(city.id)
+            _events.tryEmit(
+                if (savedNow) "Saved ${city.name} to Saved Cities"
+                else "Removed ${city.name} from Saved Cities"
+            )
+        }
+    }
+
+    fun deleteCity(city: SavedCityEntity) {
+        viewModelScope.launch {
+            repository.deleteCity(city.id)
+            WeatherClockWidgetProvider.requestAllWidgetsUpdate(getApplication())
+        }
+    }
+
+    fun useGpsLocation() {
+        viewModelScope.launch {
+            _uiState.update { it.copy(isLocatingGps = true) }
+            val gpsCity = repository.updateGpsLocationCity()
+            _uiState.update { it.copy(isLocatingGps = false) }
+            if (gpsCity != null) {
+                refreshCityWeather(gpsCity, _uiState.value.preferences.weatherModel, silent = false)
+                _events.tryEmit("Updated GPS location: ${gpsCity.name}")
+            } else {
+                _events.tryEmit("Could not obtain GPS fix — using saved city")
+            }
+        }
+    }
+
+    fun setWeatherModel(model: WeatherModelOption) {
+        viewModelScope.launch {
+            repository.setWeatherModel(model)
+            val state = _uiState.value
+            val activeCity = state.savedCities.firstOrNull { it.id == state.preferences.activeCityId }
+                ?: state.savedCities.firstOrNull()
+            if (activeCity != null) {
+                refreshCityWeather(activeCity, model, silent = true)
+            }
+            _events.tryEmit("Switched forecast model to ${model.displayName}")
+        }
+    }
+
+    fun setUnitMode(mode: UnitDisplayMode) {
+        viewModelScope.launch {
+            repository.setUnitMode(mode)
+            WeatherClockWidgetProvider.requestAllWidgetsUpdate(getApplication())
+        }
+    }
+
+    fun setUse24HourClock(use24h: Boolean) {
+        viewModelScope.launch {
+            repository.setUse24HourClock(use24h)
+            WeatherClockWidgetProvider.requestAllWidgetsUpdate(getApplication())
+        }
+    }
+
+    fun setGlassOpacity(opacity: Float) {
+        viewModelScope.launch {
+            repository.setGlassOpacity(opacity)
+            WeatherClockWidgetProvider.requestAllWidgetsUpdate(getApplication())
+        }
+    }
+
+    fun setGlassTint(tint: GlassTintPreset) {
+        viewModelScope.launch {
+            repository.setGlassTint(tint)
+            WeatherClockWidgetProvider.requestAllWidgetsUpdate(getApplication())
+        }
+    }
+
+    fun setThemeMode(mode: com.example.model.AppThemeMode) {
+        viewModelScope.launch {
+            repository.setThemeMode(mode)
+            WeatherClockWidgetProvider.requestAllWidgetsUpdate(getApplication())
+        }
+    }
+
+    fun cycleThemeMode() {
+        val next = when (_uiState.value.preferences.themeMode) {
+            com.example.model.AppThemeMode.DARK -> com.example.model.AppThemeMode.LIGHT
+            com.example.model.AppThemeMode.LIGHT -> com.example.model.AppThemeMode.SYSTEM
+            com.example.model.AppThemeMode.SYSTEM -> com.example.model.AppThemeMode.DARK
+        }
+        setThemeMode(next)
+        _events.tryEmit("Theme switched to ${next.label} Liquid Glass")
+    }
+
+    fun setDynamicWeatherAppearance(enabled: Boolean) {
+        viewModelScope.launch {
+            repository.setDynamicWeatherAppearance(enabled)
+            WeatherClockWidgetProvider.requestAllWidgetsUpdate(getApplication())
+            _events.tryEmit(
+                if (enabled) "Dynamic weather reporting enabled" else "Using fixed glass preset"
+            )
+        }
+    }
+
+    fun setRefreshInterval(interval: WidgetRefreshInterval) {
+        viewModelScope.launch {
+            repository.setRefreshInterval(interval)
+            WidgetRefreshScheduler.schedule(getApplication(), interval)
+            WeatherClockWidgetProvider.requestAllWidgetsUpdate(getApplication())
+            _events.tryEmit("Widget refresh schedule set to ${interval.label}")
+        }
+    }
+}
