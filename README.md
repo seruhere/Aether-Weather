@@ -1,22 +1,69 @@
-<div align="center">
-<img width="1200" height="475" alt="GHBanner" src="https://ai.google.dev/static/site-assets/images/share-ais-513315318.png" />
-</div>
+# ☁️ Aether Weather — Release Notes
 
-# Run and deploy your AI Studio app
+## v1.0.0 — First Release
+**Release Date:** December 15, 2026
+**Repo:** https://github.com/seruhere/Aether-Weather
 
-This contains everything you need to run your app locally.
+> Weather, elevated. This is the first public release of Aether Weather — a clean, fast, and calm weather experience.
 
-View your app in AI Studio: https://ai.studio/apps/fe4e3588-9b6f-42ae-a2d2-1b6f829a354f
+---
 
-## Run Locally
+## ✨ What's New
 
-**Prerequisites:**  [Android Studio](https://developer.android.com/studio)
+This is our first release, and it ships the complete core experience:
 
+### 🌤️ Weather Widget
+- Day, date, and time in one clean card
+- Current temperature, condition, and weather icon
+- Feels-like temperature
+- Humidity, wind speed, pressure, visibility, and UV
 
-1. Open Android Studio
-2. Select **Open** and choose the directory containing this project
-3. Allow Android Studio to fix any incompatibilities as it imports the project.
-4. Create a file named `.env` in the project directory and set `GEMINI_API_KEY` in that file to your Gemini API key (see `.env.example` for an example)
-5. Remove this line from the app's `build.gradle.kts` file: `signingConfig = signingConfigs.getByName("debugConfig")`
-6. Run the app on an emulator or physical device
-7. If you have already published your app in AI Studio, please [request upload key reset](https://support.google.com/googleplay/android-developer/answer/9842756#zippy=%2Crequest-an-upload-key-reset) in Google Play Console.
+### 📅 Forecasts
+- **Hourly Forecast** — Next 24 hours with temperature curve and precipitation chance
+- **7-Day Forecast** — High / low, condition icons, and rain chance for the week ahead
+- Tap a day to see its hourly breakdown
+
+### 📍 Locations
+- Search any city in the world
+- Use your current location with one tap
+- Beautiful default view when no location is selected
+
+### 🎨 Design
+- Clean, modern, glass-style UI
+- Background / theme that adapts to weather and time of day
+- Fully responsive — mobile, tablet, and desktop
+- °C / °F toggle, km/h / mph toggle, 12h / 24h time format
+
+---
+
+## 🐛 Known Issues
+
+- No offline caching yet — app needs internet to fetch fresh data
+- No weather alerts / severe weather warnings yet
+- Saved / favourite locations not yet available
+- Some rare locations may show approximate coordinates
+
+These are planned for upcoming releases.
+
+---
+
+## 🗺️ What's Next
+
+- [ ] Weather alerts & severe weather warnings
+- [ ] Air Quality Index (AQI)
+- [ ] Sunrise / sunset & moon phase
+- [ ] Saved / favourite locations
+- [ ] Home screen / lock screen widgets
+- [ ] Offline caching & PWA support
+
+---
+
+## 🙏 Thanks
+
+Thanks to everyone who tested the early builds and gave feedback on the widget design.
+
+Built by **Serma Murmu** — [@seruhere](https://github.com/seruhere)
+
+---
+
+⭐ If you like Aether Weather, give it a star on GitHub!
